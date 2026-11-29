@@ -4046,6 +4046,15 @@
             color: var(--studio-accent, #a78bfa);
         }
 
+        /* 清單頂部的非字體狀態列（Default / Inherit） */
+        .st-fp__item--keyword {
+            color: var(--studio-text-2, #a1a1aa);
+        }
+
+        .st-fp__item--keyword + .st-fp__item:not(.st-fp__item--keyword) {
+            margin-top: 4px;
+        }
+
         .st-fp__chk {
             flex: 0 0 auto;
             width: 13px;
@@ -10638,6 +10647,18 @@
             color: var(--studio-text-1, #e4e4e7);
         }
 
+        /* Typography Family 晶片：未設定字體 → 灰底預設態；已設定 → 主色紫字。
+        帶 #right-panel-body 與 data-prop-key，才能壓過
+        #right-panel-body .st-ly__label 的灰色文字規則（11077 行）。 */
+        #right-panel-body .st-ly__label[data-prop-key="family"].is-default {
+            background: var(--studio-hover-strong, rgba(134, 134, 158, .34));
+            color: var(--studio-text-1, #e4e4e7);
+        }
+        #right-panel-body .st-ly__label[data-prop-key="family"].is-set {
+            background: transparent;
+            color: var(--studio-accent, #2d6cdf);
+        }
+
         /* 值繼承自全域根元素（未在選取元素上宣告）時，欄位以次要文字色顯示 */
         .st-sz__control input.is-inherited {
             color: var(--studio-text-3, #8b8b95);
@@ -15031,7 +15052,18 @@
                 'color':             { title: 'Color',         code: 'color: currentcolor;',           desc: 'Sets the colour of the text and its decorations.',                               mdn: 'https://developer.mozilla.org/docs/Web/CSS/color',          init: 'currentcolor', defaults: ['currentcolor', ''], props: ['color'] },
                 'font-size':         { title: 'Size',          code: 'font-size: medium;',             desc: 'Sets the size of the font. Accepts numbers (px/rem) or keywords (small/medium/large).', mdn: 'https://developer.mozilla.org/docs/Web/CSS/font-size',     init: 'medium',   defaults: ['medium', ''] },
                 'line-height':       { title: 'Height',        code: 'line-height: normal;',           desc: 'Sets the height of a line box, controlling the vertical spacing between lines.',  mdn: 'https://developer.mozilla.org/docs/Web/CSS/line-height',    init: 'normal', defaults: ['normal', ''] },
-                'letter-spacing':    { title: 'Spacing',       code: 'letter-spacing: normal;',        desc: 'Sets the horizontal spacing between text characters (tracking).',                 mdn: 'https://developer.mozilla.org/docs/Web/CSS/letter-spacing', init: 'normal', defaults: ['normal', ''] }
+                'letter-spacing':    { title: 'Spacing',       code: 'letter-spacing: normal;',        desc: 'Sets the horizontal spacing between text characters (tracking).',                 mdn: 'https://developer.mozilla.org/docs/Web/CSS/letter-spacing', init: 'normal', defaults: ['normal', ''] },
+                'white-space-collapse': { title: 'White space collaspe', code: 'white-space-collapse: preserve;', desc: 'Specifies how white space inside the element is collasped.', mdn: 'https://developer.mozilla.org/docs/Web/CSS/white-space-collaspe', init: 'preserve', defaults: ['']},
+                'text-wrap-mode': { title: 'Text wrap mode', code: 'text-wrap-mode: wrap;', desc: 'Controls the behavior of how the text wraps when reaching the end of a line', mdn: '', init: '', defaults: ['']},
+                'text-wrap-style': {},
+                'direction': {},
+                'hyphens': {},
+                'text-overflow': {},
+                'backface-visibility': { title: 'Backface visibility', code: 'backface-visibility: visible;', desc: 'Defines whether the back face of an element is visible.', mdn: '', },
+                'transform-origin': { title: 'Transform Origin', code: 'transform-origin: 50% 50% 0px;', desc: 'Controls the origin point of a transform.', mdn: '', initial: ''},
+                'perspective': { title: 'Perspective', code: 'perspective: none;', desc: 'Controls the origin point of a transform.', mdn: ''},
+                'perpective-origin': { title: 'Perspective Origin', code: 'perspective-origin: 50% 50%;', desc: 'Defines the position of the perspective element.', mdn: ''},
+
             };
             function studioPropIsDefault(propKey, value) {
                 const d = STUDIO_PROP_DOC[propKey];
@@ -20831,7 +20863,7 @@
                     '    <button type="button" class="st-tyadv__close" data-act="adv-close" title="關閉" aria-label="關閉">' + ICO.advClose + '</button>',
                     '  </div>',
                     '  <div class="st-tyadv__body">',
-                    '    <div class="st-ly__row st-ly__gtf46fr"><div class="st-ly__label">White space c…</div><u-combobox class="st-ly__select" data-advprop="white-space"><u-option value="">Default</u-option><u-option value="normal">normal</u-option><u-option value="nowrap">nowrap</u-option><u-option value="pre">pre</u-option><u-option value="pre-wrap">pre-wrap</u-option><u-option value="pre-line">pre-line</u-option></u-combobox></div>',
+                    '    <div class="st-ly__row st-ly__gtf46fr"><div class="st-ly__label">White space collapse</div><u-combobox class="st-ly__select" data-advprop="white-space"><u-option value="">Default</u-option><u-option value="collapse">collapse</u-option><u-option value="preserve">preserve</u-option><u-option value="preserve-breaks">preserve-breaks</u-option><u-option value="preserve-spaces">preserve-spaces</u-option><u-option value="break-spaces">break-spaces</u-option><u-option value="initial">initial</u-option><u-option value="inherit">inherit</u-option><u-option value="unset">unset</u-option></u-combobox></div>',
                     '    <div class="st-ly__row st-ly__gtf46fr"><div class="st-ly__label">Text wrap mode</div><u-combobox class="st-ly__select" data-advprop="text-wrap"><u-option value="">wrap</u-option><u-option value="wrap">wrap</u-option><u-option value="nowrap">nowrap</u-option><u-option value="balance">balance</u-option><u-option value="pretty">pretty</u-option><u-option value="stable">stable</u-option></u-combobox></div>',
                     '    <div class="st-ly__row st-ly__gtf46fr"><div class="st-ly__label">Text wrap style</div><u-combobox class="st-ly__select" data-advprop="text-wrap-style"><u-option value="">auto</u-option><u-option value="auto">auto</u-option><u-option value="avoid">avoid</u-option><u-option value="balance">balance</u-option><u-option value="stable">stable</u-option><u-option value="pretty">pretty</u-option></u-combobox></div>',
                     '    <div class="st-ly__row st-ly__gtf46fr">',
@@ -21046,9 +21078,10 @@
                 function read(prop) {
                     const sel = editor.getSelected();
                     if (!sel) return '';
-                    const st = sel.getStyle() || {};
-                    const v = st[prop] != null ? st[prop] : st[camel(prop)];
-                    return v == null ? '' : String(v);
+                    /* 與其他扇區同一口徑：inline 優先，讀不到再回退掃樣式規則；
+                       只看 inline 會讓寫在 class 規則上的字體／顏色在面板顯示空白，
+                       並與全域 studioPropIsSet 的判定口徑對不上。 */
+                    return studioEffProp(sel, prop);
                 }
                 function write(prop, value) {
                     const sel = editor.getSelected();
@@ -21633,45 +21666,116 @@
                 }
                 const FAMILY_DEFAULT_VALUE = 'Arial, "Helvetica Neue", Helvetica, sans-serif';
                 const FAMILY_DEFAULT_LABEL = 'Arial';
+                /* 關鍵字不是具體字體：只用來顯示／標示 Inherit、Default 狀態 */
+                const FAMILY_KEYWORDS = /^(inherit|initial|unset|revert|revert-layer)$/i;
+                function declaredFamily() {
+                    const sel = editor.getSelected();
+                    return sel ? String(studioEffProp(sel, 'font-family') || '').trim() : '';
+                }
+                /* 畫布上實際渲染的字體：只在「未宣告」時當 placeholder 提示，不參與 is-set */
+                function resolvedFamily() {
+                    const sel = editor.getSelected();
+                    const el = sel && sel.getEl && sel.getEl();
+                    if (!el) return '';
+                    try {
+                        return String(el.ownerDocument.defaultView.getComputedStyle(el).fontFamily || '').trim();
+                    } catch (e) { return ''; }
+                }
+                /* computed 值常是完整 stack，取第一個 family 當顯示名；清單內的值仍優先回 label */
+                function familyLabelFor(v) {
+                    const s = String(v || '').trim();
+                    if (!s) return '';
+                    const hit = FAMILY_ITEMS.filter(it => it.value === s)[0];
+                    if (hit) return hit.label;
+                    return s.split(',')[0].replace(/["']/g, '').trim() || s;
+                }
                 function famPaint() {
+                    const own = declaredFamily();
                     /* 正在打字時不覆蓋輸入框，避免 styleUpdate 事件洗掉內容 */
                     if (document.activeElement !== famInput) {
-                        const own = String(read('font-family') || '').trim();
                         if (!own) {
-                            /* 未宣告時：預設顯示 Arial，並以次要文字色標示預設狀態 */
-                            famInput.value = FAMILY_DEFAULT_LABEL;
+                            /* 未宣告：留空，placeholder 顯示實際繼承／計算到的字體 */
+                            famInput.value = '';
+                            famInput.placeholder = familyLabelFor(resolvedFamily()) || FAMILY_DEFAULT_LABEL;
                             famInput.classList.add('is-inherited');
+                        } else if (FAMILY_KEYWORDS.test(own)) {
+                            /* 顯式 inherit/initial/…：原樣顯示，不要對應到某個具體字體 */
+                            famInput.value = own;
+                            famInput.placeholder = FAMILY_DEFAULT_LABEL;
+                            famInput.classList.remove('is-inherited');
                         } else {
                             famInput.value = famLabelOf(own, famInput.value);
+                            famInput.placeholder = FAMILY_DEFAULT_LABEL;
                             famInput.classList.remove('is-inherited');
                         }
                     }
                     /* fam-btn 未選字體時以預設態標示（Arial） */
-                    const own = String(read('font-family') || '').trim();
                     if (famBtn) famBtn.classList.toggle('is-default-family', !own);
                     if (fpOpen) fpSyncCurrent();
                     /* defaults 改為 [''] 後，選 Arial 也算已設定；立即同步晶片，
                     不必等下一次選取或 MutationObserver 的延遲同步 */
                     studioSyncPropStates();
+
+                    /* Family 晶片雙態：未設定字體 → 灰底（is-default）；
+                    已設定 → 紫字（is-set）。用 studioPropIsSet 與 is-set 同一口徑，
+                    避免 inline 與樣式規則取值不一致。 */
+                    const famSet = studioPropIsSet('family');
+                    const famRow = famField.closest('.st-ly__row');
+                    const famLabel = famRow ? famRow.querySelector('.st-ly__label') : null;
+                    if (famLabel) {
+                        famLabel.classList.toggle('is-set', famSet);
+                        famLabel.classList.toggle('is-default', !famSet);
+                    }
                 }
                 function fpSyncCurrent() {
-                    const cur = String(read('font-family') || '').trim() || FAMILY_DEFAULT_VALUE;
+                    /* 未設置字體時所有字體項目都不打勾；
+                       Default／Inherit 只在顯式關鍵字時打勾，不把「未宣告」冒充成 Default。 */
+                    const cur = declaredFamily();
+                    const isInherit = /^(inherit|unset)$/i.test(cur);
+                    const isDefault = /^(initial|revert|revert-layer)$/i.test(cur);
+                    const canCheck = !!cur && !FAMILY_KEYWORDS.test(cur);
                     $$('.st-fp__item', fp).forEach(b => {
+                        const key = b.getAttribute('data-fp-keyword');
+                        if (key !== null) {
+                            b.classList.toggle('is-on', key === '__default__' ? isDefault : isInherit);
+                            return;
+                        }
                         const it = FAMILY_ITEMS[parseInt(b.getAttribute('data-fp-idx'), 10)];
-                        b.classList.toggle('is-on', !!it && it.value === cur);
+                        b.classList.toggle('is-on', canCheck && !!it && it.value === cur);
                     });
+                }
+                /* 清單頂部的非字體狀態列：Default＝清除、Inherit＝跟隨父層 */
+                function fpAppendKeyword(label, key, preview, title) {
+                    const b = document.createElement('button');
+                    b.type = 'button';
+                    b.className = 'st-fp__item st-fp__item--keyword';
+                    b.setAttribute('data-fp-keyword', key);
+                    b.title = title;
+                    b.innerHTML =
+                        '<span class="st-fp__chk">' + ICO.check + '</span>' +
+                        '<span class="st-fp__name"></span>' +
+                        '<span class="st-fp__aa">Aa</span>';
+                    b.querySelector('.st-fp__name').textContent = label;
+                    b.querySelector('.st-fp__aa').style.fontFamily = preview;
+                    fpList.appendChild(b);
                 }
                 function fpRenderList(q) {
                     const kw = String(q || '').trim().toLowerCase();
-                    const cur = String(read('font-family') || '').trim() || FAMILY_DEFAULT_VALUE;
+                    const cur = declaredFamily();
+                    const canCheck = !!cur && !FAMILY_KEYWORDS.test(cur);
                     fpList.innerHTML = '';
                     let n = 0;
+                    /* 未搜尋時固定顯示 Default／Inherit 兩個狀態列 */
+                    if (!kw) {
+                        fpAppendKeyword('Default', '__default__', FAMILY_DEFAULT_VALUE, '清除 font-family（回到繼承／預設）');
+                        fpAppendKeyword('Inherit', 'inherit', 'inherit', 'font-family: inherit（跟隨父層字體）');
+                    }
                     FAMILY_ITEMS.forEach((it, idx) => {
                         if (kw && (it.label + ' ' + it.value).toLowerCase().indexOf(kw) === -1) return;
                         n++;
                         const b = document.createElement('button');
                         b.type = 'button';
-                        b.className = 'st-fp__item' + (it.value === cur ? ' is-on' : '');
+                        b.className = 'st-fp__item' + (canCheck && it.value === cur ? ' is-on' : '');
                         b.setAttribute('data-fp-idx', String(idx));
                         b.title = it.value;
                         b.innerHTML =
@@ -21690,6 +21794,7 @@
                         d.textContent = '沒有符合的字體';
                         fpList.appendChild(d);
                     }
+                    fpSyncCurrent();
                 }
                 function fpPlace() {
                     const r = famField.getBoundingClientRect();
@@ -21729,7 +21834,19 @@
                 });
                 famInput.addEventListener('change', () => {
                     const raw = String(famInput.value || '').trim();
-                    if (!raw || raw.toLowerCase() === FAMILY_DEFAULT_LABEL.toLowerCase()) {
+                    /* 清空＝回到未宣告（placeholder／Default），不要偷偷寫回 Arial */
+                    if (!raw) {
+                        write('font-family', '');
+                        paint();
+                        return;
+                    }
+                    /* inherit / initial / unset … 原樣寫入，交由清單狀態列表達 */
+                    if (FAMILY_KEYWORDS.test(raw)) {
+                        write('font-family', raw.toLowerCase());
+                        paint();
+                        return;
+                    }
+                    if (raw.toLowerCase() === FAMILY_DEFAULT_LABEL.toLowerCase()) {
                         write('font-family', FAMILY_DEFAULT_VALUE);
                         paint();
                         return;
@@ -21746,6 +21863,17 @@
                 /* 點清單項目 → 顯示名稱留在輸入框，CSS 堆疊寫進 font-family */
                 fpList.addEventListener('click', e => {
                     if (e.target.closest('.st-fp__info')) { e.stopPropagation(); return; }
+                    /* Default / Inherit 狀態列 */
+                    const kwBtn = e.target.closest('[data-fp-keyword]');
+                    if (kwBtn) {
+                        const key = kwBtn.getAttribute('data-fp-keyword');
+                        const value = key === '__default__' ? '' : key;
+                        famInput.value = value;
+                        write('font-family', value);
+                        fpClose();
+                        paint();
+                        return;
+                    }
                     const b = e.target.closest('[data-fp-idx]');
                     if (!b) return;
                     const it = FAMILY_ITEMS[parseInt(b.getAttribute('data-fp-idx'), 10)];
@@ -28903,7 +29031,7 @@
                     '</div>',
                     '<div class="st-advTF__body">',
                     '  <div class="st-advTF__row">',
-                    '    <div class="st-advTF__label">Backface visibility</div>',
+                    '    <button class="st-advTF__label st-ly__label--btn">Backface visibility</button>',
                     '    <div class="st-advTF__len st-advTF__kwonly" data-numwrap="backface:val">' +
                     '      <button type="button" class="st-advTF__len-btn" data-kwtog="backface:val">visible</button>' +
                     '      ' + ADV_CHEV_SVG +
@@ -28911,7 +29039,7 @@
                     '      ' + advKwMenuHtml('backface', 'val', ADV_BACKFACE_KW) +
                     '    </div>',
                     '  </div>',
-                    '  <div class="st-advTF__sec">Transform Origin</div>',
+                    '  <button class="st-advTF__sec st-ly__label--btn">Transform Origin</button>',
                     '  <div class="st-advTF__origin">',
                     '    ' + advGrid('to'),
                     '    <div class="st-advTF__nums">',
@@ -28921,7 +29049,7 @@
                     '    </div>',
                     '  </div>',
                     '  <div class="st-advTF__row">',
-                    '    <div class="st-advTF__label">Perspective</div>',
+                    '    <button class="st-advTF__label st-ly__label--btn">Perspective</button>',
                     '    <div class="st-advTF__len st-advTF__len--persp" data-numwrap="persp:val">' +
                     '      <input type="text" inputmode="decimal" spellcheck="false" data-persp-inp placeholder="none" aria-label="Perspective">' +
                     '      <button type="button" class="st-advTF__len-unit" data-persp-unit title="切換單位">PX</button>' +
@@ -28930,7 +29058,7 @@
                     '      ' + advKwMenuHtml('persp', 'val', ADV_PERSPECTIVE_KW) +
                     '    </div>',
                     '  </div>',
-                    '  <div class="st-advTF__sec">Perspective Origin</div>',
+                    '  <button class="st-advTF__sec st-ly__label--btn">Perspective Origin</button>',
                     '  <div class="st-advTF__origin">',
                     '    ' + advGrid('po'),
                     '    <div class="st-advTF__nums">',
