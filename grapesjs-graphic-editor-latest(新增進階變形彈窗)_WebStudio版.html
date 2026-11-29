@@ -4046,15 +4046,6 @@
             color: var(--studio-accent, #a78bfa);
         }
 
-        /* 清單頂部的非字體狀態列（Default / Inherit） */
-        .st-fp__item--keyword {
-            color: var(--studio-text-2, #a1a1aa);
-        }
-
-        .st-fp__item--keyword + .st-fp__item:not(.st-fp__item--keyword) {
-            margin-top: 4px;
-        }
-
         .st-fp__chk {
             flex: 0 0 auto;
             width: 13px;
@@ -10647,18 +10638,6 @@
             color: var(--studio-text-1, #e4e4e7);
         }
 
-        /* Typography Family 晶片：未設定字體 → 灰底預設態；已設定 → 主色紫字。
-        帶 #right-panel-body 與 data-prop-key，才能壓過
-        #right-panel-body .st-ly__label 的灰色文字規則（11077 行）。 */
-        #right-panel-body .st-ly__label[data-prop-key="family"].is-default {
-            background: var(--studio-hover-strong, rgba(134, 134, 158, .34));
-            color: var(--studio-text-1, #e4e4e7);
-        }
-        #right-panel-body .st-ly__label[data-prop-key="family"].is-set {
-            background: transparent;
-            color: var(--studio-accent, #2d6cdf);
-        }
-
         /* 值繼承自全域根元素（未在選取元素上宣告）時，欄位以次要文字色顯示 */
         .st-sz__control input.is-inherited {
             color: var(--studio-text-3, #8b8b95);
@@ -15047,23 +15026,17 @@
                 'grid-auto-flow':    { title: 'Grid auto flow', code: 'grid-auto-flow: row;',     desc: 'How auto-placed items flow through the grid (rows or columns).',     mdn: 'https://developer.mozilla.org/docs/Web/CSS/grid-auto-flow', init: 'row', defaults: ['row', ''] },
                 'row-gap':           { title: 'Row gap',       code: 'row-gap: 0;',               desc: 'Gutter between rows of a flex or grid container.',                    mdn: 'https://developer.mozilla.org/docs/Web/CSS/row-gap', init: '0', defaults: ['0', '0px', ''], props: ['gap', 'row-gap', 'column-gap'] },
                 'column-gap':        { title: 'Column gap',    code: 'column-gap: 0;',            desc: 'Gutter between columns of a flex or grid container.',                 mdn: 'https://developer.mozilla.org/docs/Web/CSS/column-gap', init: '0', defaults: ['0', '0px', ''], props: ['gap', 'row-gap', 'column-gap'] },
-                'family':            { title: 'Family',        code: 'font-family: Arial, "Helvetica Neue", Helvetica, sans-serif;', desc: 'Sets the font family used to render the text. Defaults to Arial.',  mdn: 'https://developer.mozilla.org/docs/Web/CSS/font-family',    init: 'Arial',       defaults: [''], props: ['font-family'] },
+                'family':            { title: 'Family',        code: 'font-family: Arial, "Helvetica Neue", Helvetica, sans-serif;', desc: 'Sets the font family used to render the text. Defaults to Arial.',  mdn: 'https://developer.mozilla.org/docs/Web/CSS/font-family',    init: 'Arial',       defaults: ['Arial', 'Arial, "Helvetica Neue", Helvetica, sans-serif', ''], props: ['font-family'] },
                 'weight':            { title: 'Weight',        code: 'font-weight: normal;',           desc: 'Sets the boldness (weight) of the font.',                                        mdn: 'https://developer.mozilla.org/docs/Web/CSS/font-weight',    init: 'normal', defaults: ['normal', '400', ''], props: ['font-weight'] },
                 'color':             { title: 'Color',         code: 'color: currentcolor;',           desc: 'Sets the colour of the text and its decorations.',                               mdn: 'https://developer.mozilla.org/docs/Web/CSS/color',          init: 'currentcolor', defaults: ['currentcolor', ''], props: ['color'] },
                 'font-size':         { title: 'Size',          code: 'font-size: medium;',             desc: 'Sets the size of the font. Accepts numbers (px/rem) or keywords (small/medium/large).', mdn: 'https://developer.mozilla.org/docs/Web/CSS/font-size',     init: 'medium',   defaults: ['medium', ''] },
                 'line-height':       { title: 'Height',        code: 'line-height: normal;',           desc: 'Sets the height of a line box, controlling the vertical spacing between lines.',  mdn: 'https://developer.mozilla.org/docs/Web/CSS/line-height',    init: 'normal', defaults: ['normal', ''] },
                 'letter-spacing':    { title: 'Spacing',       code: 'letter-spacing: normal;',        desc: 'Sets the horizontal spacing between text characters (tracking).',                 mdn: 'https://developer.mozilla.org/docs/Web/CSS/letter-spacing', init: 'normal', defaults: ['normal', ''] },
-                'white-space-collapse': { title: 'White space collaspe', code: 'white-space-collapse: preserve;', desc: 'Specifies how white space inside the element is collasped.', mdn: 'https://developer.mozilla.org/docs/Web/CSS/white-space-collaspe', init: 'preserve', defaults: ['']},
-                'text-wrap-mode': { title: 'Text wrap mode', code: 'text-wrap-mode: wrap;', desc: 'Controls the behavior of how the text wraps when reaching the end of a line', mdn: '', init: '', defaults: ['']},
-                'text-wrap-style': {},
-                'direction': {},
-                'hyphens': {},
-                'text-overflow': {},
-                'backface-visibility': { title: 'Backface visibility', code: 'backface-visibility: visible;', desc: 'Defines whether the back face of an element is visible.', mdn: '', },
-                'transform-origin': { title: 'Transform Origin', code: 'transform-origin: 50% 50% 0px;', desc: 'Controls the origin point of a transform.', mdn: '', initial: ''},
-                'perspective': { title: 'Perspective', code: 'perspective: none;', desc: 'Controls the origin point of a transform.', mdn: ''},
-                'perpective-origin': { title: 'Perspective Origin', code: 'perspective-origin: 50% 50%;', desc: 'Defines the position of the perspective element.', mdn: ''},
-
+                /* === Advanced transform 進階變形 === */
+                'backface-visibility': { title: 'Backface visibility', code: 'backface-visibility: visible;', desc: 'Controls whether the back face of an element is visible when rotated away from the viewer.', mdn: 'https://developer.mozilla.org/docs/Web/CSS/backface-visibility', init: 'visible', defaults: ['visible', ''], props: ['backface-visibility'] },
+                'perspective':         { title: 'Perspective',         code: 'perspective: none;',            desc: 'Sets the distance from the viewer to the z=0 plane, giving 3D-positioned elements perspective.', mdn: 'https://developer.mozilla.org/docs/Web/CSS/perspective', init: 'none', defaults: ['none', ''], props: ['perspective'] },
+                'transform-origin':    { title: 'Transform origin',    code: 'transform-origin: 50% 50% 0;',  desc: "Sets the origin for an element's transformations (pivot point for rotate / scale / skew).", mdn: 'https://developer.mozilla.org/docs/Web/CSS/transform-origin', init: '50% 50% 0', defaults: ['50% 50% 0', '50% 50%', ''], props: ['transform-origin'] },
+                'perspective-origin':  { title: 'Perspective origin',  code: 'perspective-origin: 50% 50%;',  desc: 'Sets the position at which the viewer is looking (vanishing point for perspective).', mdn: 'https://developer.mozilla.org/docs/Web/CSS/perspective-origin', init: '50% 50%', defaults: ['50% 50%', ''], props: ['perspective-origin'] }
             };
             function studioPropIsDefault(propKey, value) {
                 const d = STUDIO_PROP_DOC[propKey];
@@ -20800,7 +20773,7 @@
                     '    <div class="st-ly__label">Family</div>',
                     '    <div role="combobox" aria-haspopup="listbox" class="st-ty__fam" data-ty="family-field">',
                     '      <div class="st-ty__fam-ctrl st-sel-input-height">',
-                    '        <input type="text" class="st-ty__fam-input" data-ty="family-input" autocomplete="off" spellcheck="false" aria-label="Font family" placeholder="Arial" />',
+                    '        <input type="text" class="st-ty__fam-input" data-ty="family-input" autocomplete="off" spellcheck="false" aria-label="Font family" />',
                     '        <div class="st-ty__fam-actions">',
                     '          <button type="button" class="st-ty__fam-btn" data-ty="family-open" title="選擇字體" aria-label="選擇字體" aria-expanded="false">' + ICO.famChev + '</button>',
                     '        </div>',
@@ -20863,7 +20836,7 @@
                     '    <button type="button" class="st-tyadv__close" data-act="adv-close" title="關閉" aria-label="關閉">' + ICO.advClose + '</button>',
                     '  </div>',
                     '  <div class="st-tyadv__body">',
-                    '    <div class="st-ly__row st-ly__gtf46fr"><div class="st-ly__label">White space collapse</div><u-combobox class="st-ly__select" data-advprop="white-space"><u-option value="">Default</u-option><u-option value="collapse">collapse</u-option><u-option value="preserve">preserve</u-option><u-option value="preserve-breaks">preserve-breaks</u-option><u-option value="preserve-spaces">preserve-spaces</u-option><u-option value="break-spaces">break-spaces</u-option><u-option value="initial">initial</u-option><u-option value="inherit">inherit</u-option><u-option value="unset">unset</u-option></u-combobox></div>',
+                    '    <div class="st-ly__row st-ly__gtf46fr"><div class="st-ly__label">White space c…</div><u-combobox class="st-ly__select" data-advprop="white-space"><u-option value="">Default</u-option><u-option value="normal">normal</u-option><u-option value="nowrap">nowrap</u-option><u-option value="pre">pre</u-option><u-option value="pre-wrap">pre-wrap</u-option><u-option value="pre-line">pre-line</u-option></u-combobox></div>',
                     '    <div class="st-ly__row st-ly__gtf46fr"><div class="st-ly__label">Text wrap mode</div><u-combobox class="st-ly__select" data-advprop="text-wrap"><u-option value="">wrap</u-option><u-option value="wrap">wrap</u-option><u-option value="nowrap">nowrap</u-option><u-option value="balance">balance</u-option><u-option value="pretty">pretty</u-option><u-option value="stable">stable</u-option></u-combobox></div>',
                     '    <div class="st-ly__row st-ly__gtf46fr"><div class="st-ly__label">Text wrap style</div><u-combobox class="st-ly__select" data-advprop="text-wrap-style"><u-option value="">auto</u-option><u-option value="auto">auto</u-option><u-option value="avoid">avoid</u-option><u-option value="balance">balance</u-option><u-option value="stable">stable</u-option><u-option value="pretty">pretty</u-option></u-combobox></div>',
                     '    <div class="st-ly__row st-ly__gtf46fr">',
@@ -21078,10 +21051,9 @@
                 function read(prop) {
                     const sel = editor.getSelected();
                     if (!sel) return '';
-                    /* 與其他扇區同一口徑：inline 優先，讀不到再回退掃樣式規則；
-                       只看 inline 會讓寫在 class 規則上的字體／顏色在面板顯示空白，
-                       並與全域 studioPropIsSet 的判定口徑對不上。 */
-                    return studioEffProp(sel, prop);
+                    const st = sel.getStyle() || {};
+                    const v = st[prop] != null ? st[prop] : st[camel(prop)];
+                    return v == null ? '' : String(v);
                 }
                 function write(prop, value) {
                     const sel = editor.getSelected();
@@ -21653,6 +21625,7 @@
                 });
 
                 /* ---------------- Family 讀寫與 Fonts 選單邏輯 ---------------- */
+
                 function famLabelOf(v, preferred) {
                     const s = String(v || '').trim();
                     if (!s) return '';
@@ -28610,13 +28583,14 @@
                    數值直接寫回元件的 inline style；未宣告時顯示 CSS 預設值。
                    ---------------------------------------------------------------- */
                 const ADV_ORIGIN_9 = [
-                    { x: 0, y: 0, xkw: 'left', ykw: 'left' }, { x: 50, y: 0, xkw: 'center', ykw: 'left' }, { x: 100, y: 0, xkw: 'right', ykw: 'left' },
+                    { x: 0, y: 0, xkw: 'left', ykw: 'top' }, { x: 50, y: 0, xkw: 'center', ykw: 'top' }, { x: 100, y: 0, xkw: 'right', ykw: 'top' },
                     { x: 0, y: 50, xkw: 'left', ykw: 'center' }, { x: 50, y: 50, xkw: 'center', ykw: 'center' }, { x: 100, y: 50, xkw: 'right', ykw: 'center' },
-                    { x: 0, y: 100, xkw: 'left', ykw: 'right' }, { x: 50, y: 100, xkw: 'center', ykw: 'right' }, { x: 100, y: 100, xkw: 'right', ykw: 'right' }
+                    { x: 0, y: 100, xkw: 'left', ykw: 'bottom' }, { x: 50, y: 100, xkw: 'center', ykw: 'bottom' }, { x: 100, y: 100, xkw: 'right', ykw: 'bottom' }
                 ];
                 const ADV_BACKFACE_KW = ['inherit', 'initial', 'unset', 'hidden', 'visible'];
                 const ADV_PERSPECTIVE_KW = ['inherit', 'initial', 'none', 'unset'];
                 const ADV_ORIGIN_KW = ['left', 'center', 'right'];
+                const ADV_ORIGIN_KW_Y = ['top', 'center', 'bottom'];
                 const ADV_KW_PCT = { left: 0, center: 50, right: 100, top: 0, bottom: 100 };                const ADV_CLOSE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
                     'stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>';
 
@@ -28730,14 +28704,60 @@
                     '    font-weight: 400;',
                     '    line-height: 1.25;',
                     '    color: var(--studio-text-1);',
+                    '    padding: 3px 8px;',
+                    '    border: 0;',
+                    '    background: transparent;',
+                    '    border-radius: 6px;',
+                    '    cursor: default;',
+                    '    font-family: inherit;',
+                    '    display: inline-flex;',
+                    '    align-items: center;',
+                    '    gap: 6px;',
+                    '    margin: -3px -8px;',
+                    '    transition: background .15s, color .15s;',
+                    '    white-space: nowrap;',
                     '}',
+                    '.st-advTF__label:hover {',
+                    '    background: var(--studio-hover-soft, rgba(0,0,0,.06));',
+                    '}',
+                    '.st-advTF__label.is-set { color: var(--studio-accent); }',
+                    '.st-advTF__label .st-prop-label__dot {',
+                    '    width: 5px; height: 5px; border-radius: 50%;',
+                    '    background: var(--studio-accent); opacity: 0;',
+                    '    transition: opacity .15s;',
+                    '}',
+                    '.st-advTF__label.is-set .st-prop-label__dot { opacity: 1; }',
+                    '.st-advTF__label:focus-visible { outline: 2px solid var(--studio-accent); outline-offset: 1px; border-radius: 6px; }',
                     '/* 區段標題（Transform Origin / Perspective Origin） */',
                     '.st-advTF__sec {',
                     '    font-size: 13px;',
                     '    font-weight: 600;',
                     '    line-height: 1.25;',
                     '    color: var(--studio-text-1);',
+                    '    padding: 3px 8px;',
+                    '    border: 0;',
+                    '    background: transparent;',
+                    '    border-radius: 6px;',
+                    '    cursor: default;',
+                    '    font-family: inherit;',
+                    '    display: inline-flex;',
+                    '    align-items: center;',
+                    '    gap: 6px;',
+                    '    margin: -3px -8px;',
+                    '    transition: background .15s, color .15s;',
+                    '    width: fit-content;',
                     '}',
+                    '.st-advTF__sec:hover {',
+                    '    background: var(--studio-hover-soft, rgba(0,0,0,.06));',
+                    '}',
+                    '.st-advTF__sec.is-set { color: var(--studio-accent); }',
+                    '.st-advTF__sec .st-prop-label__dot {',
+                    '    width: 5px; height: 5px; border-radius: 50%;',
+                    '    background: var(--studio-accent); opacity: 0;',
+                    '    transition: opacity .15s;',
+                    '}',
+                    '.st-advTF__sec.is-set .st-prop-label__dot { opacity: 1; }',
+                    '.st-advTF__sec:focus-visible { outline: 2px solid var(--studio-accent); outline-offset: 1px; border-radius: 6px; }',
                     '/* 晶片控件（比照 Size st-sz__len / Layout st-gap__len） */',
                     '.st-advTF__len {',
                     '    position: relative;',
@@ -28771,20 +28791,6 @@
                     '    font: inherit;',
                     '    font-size: 12.5px;',
                     '}',
-                    '.st-advTF__len-btn {',
-                    '    flex: 0 0 auto;',
-                    '    display: inline-flex;',
-                    '    align-items: center;',
-                    '    padding: 0;',
-                    '    border: 0;',
-                    '    background: transparent;',
-                    '    color: var(--studio-text-2);',
-                    '    font: inherit;',
-                    '    font-size: 12.5px;',
-                    '    cursor: pointer;',
-                    '    white-space: nowrap;',
-                    '}',
-                    '.st-advTF__len-btn:hover { color: var(--studio-text-1); }',
                     '.st-advTF__len-unit {',
                     '    flex: 0 0 auto;',
                     '    padding: 0;',
@@ -28799,23 +28805,6 @@
                     '    min-width: 0;',
                     '}',
                     '.st-advTF__len-unit:hover { color: var(--studio-text-2); text-decoration: underline; }',
-                    '.st-advTF__len-reset {',
-                    '    display: none;',
-                    '    align-items: center;',
-                    '    justify-content: center;',
-                    '    width: 16px;',
-                    '    height: 16px;',
-                    '    padding: 0;',
-                    '    margin-left: 2px;',
-                    '    border: 0;',
-                    '    border-radius: 4px;',
-                    '    background: transparent;',
-                    '    color: var(--studio-text-3);',
-                    '    cursor: pointer;',
-                    '}',
-                    '.st-advTF__len.is-set .st-advTF__len-reset { display: inline-flex; }',
-                    '.st-advTF__len-reset:hover { background: rgba(229,72,77,.10); color: #e5484d; }',
-                    '.st-advTF__len-reset svg { width: 12px; height: 12px; display: block; }',
                     '.st-advTF__kwmenu {',
                     '    display: none;',
                     '    position: absolute;',
@@ -28854,8 +28843,9 @@
                     '    color: var(--studio-accent);',
                     '}',
                     '.st-advTF__len.is-kw input { color: var(--studio-text-2); }',
-                    '.st-advTF__kwonly { cursor: pointer; justify-content: space-between; }',
-                    '.st-advTF__kwonly .st-advTF__len-btn { flex: 1 1 auto; text-align: left; }',
+                    '.st-advTF__kwonly { cursor: pointer; justify-content: space-between; position: relative; user-select: none; }',
+                    '.st-advTF__kwonly:focus-visible { outline: 2px solid var(--studio-accent); outline-offset: 1px; }',
+                    '.st-advTF__kwval { flex: 1 1 auto; text-align: left; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; color: var(--studio-text-1); }',
                     '.st-advTF__chev { width: 14px; height: 14px; color: var(--studio-text-3); flex: 0 0 auto; }',
                     '/* 原點：左側 3×3 點陣 + 右側 X/Y/Z 數值列 */',                    '/* 原點：左側 3×3 點陣 + 右側 X/Y/Z 數值列 */',
                     '.st-advTF__origin {',
@@ -28925,6 +28915,7 @@
                     '    text-align: center;',
                     '}',
                     '.st-advTF__inputwrap {',
+                    '    position: relative;',
                     '    display: flex;',
                     '    align-items: center;',
                     '    gap: 6px;',
@@ -28986,8 +28977,6 @@
                 document.head.appendChild(advStyle);
 
                 /* X / Y / Z 數值列（晶片控件 + 關鍵字選單 + Reset，比照 st-sz__len） */
-                const ADV_KW_BTN_SVG = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7.41 8.58 12 13.17l4.59-4.59"/></svg>';
-                const ADV_RESET_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>';
                 const ADV_CHEV_SVG = '<svg viewBox="0 0 24 24" class="st-advTF__chev" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7.41 8.58 12 13.17l4.59-4.59"/></svg>';
                 function advKwMenuHtml(scope, key, kws) {
                     return '<div class="st-advTF__kwmenu" data-kwmenu="' + scope + ':' + key + '">' +
@@ -29005,8 +28994,6 @@
                             ? '<button type="button" class="st-advTF__len-unit st-advTF__unit" data-unit="' + scope + ':' + key + '" ' +
                               'title="切換單位">' + unit + '</button>'
                             : '<span class="st-advTF__unit" data-unit="' + scope + ':' + key + '">' + unit + '</span>') +
-                        (hasKw ? '  <button type="button" class="st-advTF__len-btn" data-kwtog="' + scope + ':' + key + '" title="關鍵字">' + ADV_KW_BTN_SVG + '</button>' : '') +
-                        '  <button type="button" class="st-advTF__len-reset" data-reset="' + scope + ':' + key + '" title="Reset value">' + ADV_RESET_SVG + '</button>' +
                         (hasKw ? advKwMenuHtml(scope, key, kws) : '') +
                         '</div>' +
                         '</div>';
@@ -29031,39 +29018,36 @@
                     '</div>',
                     '<div class="st-advTF__body">',
                     '  <div class="st-advTF__row">',
-                    '    <button class="st-advTF__label st-ly__label--btn">Backface visibility</button>',
-                    '    <div class="st-advTF__len st-advTF__kwonly" data-numwrap="backface:val">' +
-                    '      <button type="button" class="st-advTF__len-btn" data-kwtog="backface:val">visible</button>' +
+                    '    <button type="button" class="st-advTF__label st-prop-label" data-adv-pop="backface-visibility">Backface visibility</button>',
+                    '    <div class="st-advTF__len st-advTF__kwonly" data-numwrap="backface:val" role="button" tabindex="0" aria-haspopup="menu">' +
+                    '      <span class="st-advTF__kwval">visible</span>' +
                     '      ' + ADV_CHEV_SVG +
-                    '      <button type="button" class="st-advTF__len-reset" data-reset="backface:val" title="Reset value">' + ADV_RESET_SVG + '</button>' +
                     '      ' + advKwMenuHtml('backface', 'val', ADV_BACKFACE_KW) +
                     '    </div>',
                     '  </div>',
-                    '  <button class="st-advTF__sec st-ly__label--btn">Transform Origin</button>',
+                    '  <button type="button" class="st-advTF__sec st-prop-label" data-adv-pop="transform-origin">Transform Origin</button>',
                     '  <div class="st-advTF__origin">',
                     '    ' + advGrid('to'),
                     '    <div class="st-advTF__nums">',
                     '      ' + advNumRow('to', 'x', 'X', '%', true, ADV_ORIGIN_KW),
-                    '      ' + advNumRow('to', 'y', 'Y', '%', true, ADV_ORIGIN_KW),
+                    '      ' + advNumRow('to', 'y', 'Y', '%', true, ADV_ORIGIN_KW_Y),
                     '      ' + advNumRow('to', 'z', 'Z', 'px', false, null),
                     '    </div>',
                     '  </div>',
                     '  <div class="st-advTF__row">',
-                    '    <button class="st-advTF__label st-ly__label--btn">Perspective</button>',
+                    '    <button type="button" class="st-advTF__label st-prop-label" data-adv-pop="perspective">Perspective</button>',
                     '    <div class="st-advTF__len st-advTF__len--persp" data-numwrap="persp:val">' +
                     '      <input type="text" inputmode="decimal" spellcheck="false" data-persp-inp placeholder="none" aria-label="Perspective">' +
                     '      <button type="button" class="st-advTF__len-unit" data-persp-unit title="切換單位">PX</button>' +
-                    '      <button type="button" class="st-advTF__len-btn" data-kwtog="persp:val" title="關鍵字">' + ADV_KW_BTN_SVG + '</button>' +
-                    '      <button type="button" class="st-advTF__len-reset" data-reset="persp:val" title="Reset value">' + ADV_RESET_SVG + '</button>' +
                     '      ' + advKwMenuHtml('persp', 'val', ADV_PERSPECTIVE_KW) +
                     '    </div>',
                     '  </div>',
-                    '  <button class="st-advTF__sec st-ly__label--btn">Perspective Origin</button>',
+                    '  <button type="button" class="st-advTF__sec st-prop-label" data-adv-pop="perspective-origin">Perspective Origin</button>',
                     '  <div class="st-advTF__origin">',
                     '    ' + advGrid('po'),
                     '    <div class="st-advTF__nums">',
                     '      ' + advNumRow('po', 'x', 'X', '%', true, ADV_ORIGIN_KW),
-                    '      ' + advNumRow('po', 'y', 'Y', '%', true, ADV_ORIGIN_KW),
+                    '      ' + advNumRow('po', 'y', 'Y', '%', true, ADV_ORIGIN_KW_Y),
                     '    </div>',
                     '  </div>',
                     '</div>',
@@ -29075,7 +29059,7 @@
                    ------------------------------------------------ */
                 const advState = {
                     backface: null,
-                    to: { x: null, y: null, z: { n: 0, u: 'px' } },
+                    to: { x: null, y: null, z: null },
                     persp: null,
                     po: { x: null, y: null }
                 };
@@ -29109,7 +29093,9 @@
                     const raw = sel ? String(studioEffProp(sel, prop) || '').trim() : '';
                     const toks = raw ? raw.split(/\s+/) : [];
                     const keys = ['x', 'y', 'z'];
-                    const defs = [null, null, zDef || { n: 0, u: 'px' }];
+                    /* 缺漏的軸一律是 null（未宣告），不要補 0px；
+                       否則預設 Z 會被當成使用者設定值寫回去，造成三軸補位。 */
+                    const defs = [null, null, zDef || null];
                     const out = {};
                     for (let i = 0; i < count; i++) {
                         const p = toks[i] ? advParseTok(toks[i], i === 2 ? 'px' : '%', ADV_ORIGIN_KW) : null;
@@ -29117,31 +29103,51 @@
                     }
                     return out;
                 }
+                /* GrapesJS 0.23.9 的 Component 沒有 removeStyle，統一跳過 API：
+                   複製現有 style、刪除屬性後整包 setStyle 回去。 */
+                function advClearProp(sel, prop) {
+                    if (!sel) return;
+                    const st = Object.assign({}, sel.getStyle() || {});
+                    delete st[prop];
+                    delete st[prop.replace(/-([a-z])/g, (_, c) => c.toUpperCase())];
+                    sel.setStyle(st);
+                }
                 function advApplyOrigin(prop, scope) {
                     const sel = advSel();
                     if (!sel) return;
                     const st = advState[scope];
-                    const keys = scope === 'to' ? ['x', 'y', 'z'] : ['x', 'y'];
-                    const parts = [];
-                    keys.forEach(k => {
-                        const v = st[k];
-                        if (advIsKw(v)) parts.push(v.kw);
-                        else if (advIsNum(v)) parts.push(advValText(v));
-                    });
-                    if (parts.length) sel.addStyle({ [prop]: parts.join(' ') });
-                    else sel.removeStyle({ property: prop });
+                    const isTo = scope === 'to';
+                    const x = st.x, y = st.y, z = isTo ? st.z : null;
+                    if (x == null && y == null && z == null) {
+                        advClearProp(sel, prop);
+                        return;
+                    }
+                    /* transform-origin / perspective-origin 是按位置解析：
+                       不能把 null 軸跳過，否則後面的值會往前補位（Y 跑到 X、Z 跑到 Y）。
+                       沒有 Z 固定寫兩個值；有 Z 才寫三個值。 */
+                    let value;
+                    if (z == null) {
+                        if (x != null && y != null) value = advValText(x) + ' ' + advValText(y);
+                        else if (x != null) value = advValText(x);          /* Y 由 CSS 預設 center 補 */
+                        else value = '50% ' + advValText(y);                /* 只有 Y 時必須先佔 X 位 */
+                    } else {
+                        value = (x != null ? advValText(x) : '50%') + ' ' +
+                                (y != null ? advValText(y) : '50%') + ' ' +
+                                advValText(z);
+                    }
+                    sel.addStyle({ [prop]: value });
                 }
                 function advApplyPersp() {
                     const sel = advSel();
                     if (!sel) return;
-                    if (advState.persp == null) sel.removeStyle({ property: 'perspective' });
+                    if (advState.persp == null) advClearProp(sel, 'perspective');
                     else if (advIsKw(advState.persp)) sel.addStyle({ perspective: advState.persp.kw });
                     else if (advIsNum(advState.persp)) sel.addStyle({ perspective: advValText(advState.persp) });
                 }
                 function advApplyBackface() {
                     const sel = advSel();
                     if (!sel) return;
-                    if (advState.backface == null) sel.removeStyle({ property: 'backface-visibility' });
+                    if (advState.backface == null) advClearProp(sel, 'backface-visibility');
                     else sel.addStyle({ 'backface-visibility': advState.backface });
                 }
                 function advReadState() {
@@ -29155,7 +29161,7 @@
                         const p = advParseTok(pv, 'px', null);
                         advState.persp = p || { kw: pv };
                     }
-                    advState.to = advReadOrigin('transform-origin', 3, { n: 0, u: 'px' });
+                    advState.to = advReadOrigin('transform-origin', 3, null);
                     advState.po = advReadOrigin('perspective-origin', 2, null);
                 }
                 function advCloseKwMenu() {
@@ -29172,9 +29178,9 @@
                     advTFPop.classList.toggle('is-disabled', !sel);
                     /* Backface */
                     const bfWrap = advTFPop.querySelector('[data-numwrap="backface:val"]');
-                    const bfBtn = bfWrap ? bfWrap.querySelector('[data-kwtog="backface:val"]') : null;
+                    const bfValEl = bfWrap ? bfWrap.querySelector('.st-advTF__kwval') : null;
                     const bfVal = advState.backface || 'visible';
-                    if (bfBtn) bfBtn.textContent = bfVal;
+                    if (bfValEl) bfValEl.textContent = bfVal;
                     if (bfWrap) bfWrap.classList.toggle('is-set', advState.backface != null);
                     const bfMenu = advTFPop.querySelector('[data-kwmenu="backface:val"]');
                     if (bfMenu) bfMenu.querySelectorAll('[data-kwval]').forEach(b => {
@@ -29282,6 +29288,9 @@
                 }
                 function advOpenPop(anchor) {
                     advReadState();
+                    advBindPropPops();
+                    advBindInputKwAuto();
+                    advSyncLabelSets();
                     advPaintUI();
                     advTFPop.classList.add('is-open');
                     advOpen = true;
@@ -29296,7 +29305,7 @@
                 document.addEventListener('click', e => {
                     if (!advOpen) { advCloseKwMenu(); return; }
                     if (e.target.closest('.st-advTF__kwmenu')) return;
-                    if (e.target.closest('[data-kwtog]')) return;
+                    if (e.target.closest('[data-numwrap="backface:val"]')) return;
                     advCloseKwMenu();
                 });
 
@@ -29307,37 +29316,6 @@
                     if (dot) {
                         const grid = dot.closest('[data-grid]');
                         advApplyDot(grid.getAttribute('data-grid'), parseInt(dot.getAttribute('data-dot'), 10));
-                        return;
-                    }
-                    /* Reset value */
-                    const resetBtn = e.target.closest('[data-reset]');
-                    if (resetBtn) {
-                        const parts = resetBtn.getAttribute('data-reset').split(':');
-                        advCloseKwMenu();
-                        if (parts[0] === 'backface') {
-                            advState.backface = null;
-                            advApplyBackface();
-                        } else if (parts[0] === 'persp') {
-                            advState.persp = null;
-                            advApplyPersp();
-                        } else {
-                            const scope = parts[0], key = parts[1];
-                            advState[scope][key] = key === 'z' ? { n: 0, u: 'px' } : null;
-                            if (scope === 'to') advApplyOrigin('transform-origin', 'to');
-                            else advApplyOrigin('perspective-origin', 'po');
-                        }
-                        advPaintBtnState();
-                        advPaintUI();
-                        return;
-                    }
-                    /* kwmenu 觸發 */
-                    const kwTog = e.target.closest('[data-kwtog]');
-                    if (kwTog) {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        const parts = kwTog.getAttribute('data-kwtog').split(':');
-                        const menu = advTFPop.querySelector('[data-kwmenu="' + parts[0] + ':' + parts[1] + '"]');
-                        advToggleKwMenu(menu);
                         return;
                     }
                     /* kwmenu 選項 */
@@ -29362,7 +29340,16 @@
                             else advApplyOrigin('perspective-origin', 'po');
                         }
                         advPaintBtnState();
+                        advSyncLabelSets();
                         advPaintUI();
+                        return;
+                    }
+                    /* Backface 晶片：整塊可點，開／關關鍵字選單 */
+                    const bfChip = e.target.closest('[data-numwrap="backface:val"]');
+                    if (bfChip) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        advToggleKwMenu(advTFPop.querySelector('[data-kwmenu="backface:val"]'));
                         return;
                     }
                     /* 單位切換 */
@@ -29375,7 +29362,7 @@
                                 advState.persp = { n: 0, u: 'px' };
                                 uEl.textContent = 'PX';
                                 advApplyPersp();
-                                advPaintBtnState(); advPaintUI();
+                                advPaintBtnState(); advSyncLabelSets(); advPaintUI();
                                 return;
                             }
                             const next = cur.u === 'px' ? 'rem' : 'px';
@@ -29398,7 +29385,7 @@
                             if (scope === 'to') advApplyOrigin('transform-origin', 'to');
                             else advApplyOrigin('perspective-origin', 'po');
                         }
-                        advPaintBtnState(); advPaintUI();
+                        advPaintBtnState(); advSyncLabelSets(); advPaintUI();
                         return;
                     }
                 });
@@ -29430,8 +29417,8 @@
                         const scope = parts[0], key = parts[1];
                         let txt = String(inp.value).trim();
                         if (!txt) {
-                            advState[scope][key] = key === 'z' ? { n: 0, u: 'px' } : null;
-                        } else if (ADV_ORIGIN_KW.indexOf(txt.toLowerCase()) !== -1) {
+                            advState[scope][key] = null;
+                        } else if ((key === 'x' ? ADV_ORIGIN_KW : key === 'y' ? ADV_ORIGIN_KW_Y : []).indexOf(txt.toLowerCase()) !== -1) {
                             advState[scope][key] = { kw: txt.toLowerCase() };
                         } else {
                             let u = advIsNum(advState[scope][key]) ? advState[scope][key].u : (key === 'z' ? 'px' : '%');
@@ -29448,6 +29435,7 @@
                         else advApplyOrigin('perspective-origin', 'po');
                     }
                     advPaintBtnState();
+                    advSyncLabelSets();
                     advPaintUI();
                 }
                 advTFPop.addEventListener('input', e => {
@@ -29461,7 +29449,13 @@
                     advPaintUI();
                 }, true);
                 advTFPop.addEventListener('keydown', e => {
-                    if (e.key === 'Escape') advCloseKwMenu();
+                    if (e.key === 'Escape') { advCloseKwMenu(); return; }
+                    if (!e.target || typeof e.target.closest !== 'function') return;
+                    if ((e.key === 'Enter' || e.key === ' ') && !e.target.closest('.st-advTF__kwmenu') &&
+                        e.target.closest('[data-numwrap="backface:val"]')) {
+                        e.preventDefault();
+                        advToggleKwMenu(advTFPop.querySelector('[data-kwmenu="backface:val"]'));
+                    }
                 });
                 /* 「進階變形」按鈕：四個屬性任一個有宣告就亮重點色（與面板既有的 is-set 口徑一致） */
                 function advPaintBtnState() {
@@ -29477,14 +29471,128 @@
                     advBtn.classList.toggle('is-set', on);
                 }
 
+                /* ---------------- 標籤 Popover（懸浮說明 + Reset value） ---------------- */
+                function advIsPropSet(propKey) {
+                    /* 直接復用 studioPropIsSet（editor.getSelected 版本），確保預設值判斷口徑一致 */
+                    return !!studioPropIsSet(propKey);
+                }
+                function advSyncLabelSets() {
+                    ['backface-visibility','perspective','transform-origin','perspective-origin'].forEach(k => {
+                        const lbl = advTFPop.querySelector('[data-adv-pop="' + k + '"]');
+                        if (lbl) lbl.classList.toggle('is-set', advIsPropSet(k));
+                    });
+                }
+                function advBindPropPops() {
+                    advTFPop.querySelectorAll('[data-adv-pop]').forEach(btn => {
+                        if (btn.__advPopBound) return;
+                        const key = btn.getAttribute('data-adv-pop');
+                        if (!key || !STUDIO_PROP_DOC[key]) return;
+                        btn.__advPopBound = true;
+                        btn.setAttribute('type', 'button');
+                        studioBindPropPop(btn, key);
+                    });
+                }
+
+                /* ---------------- 輸入框為空時，focus/click 自動彈出關鍵字選單（比照 Size 扇區 bindSzInput） ---------------- */
+                function advBindInputKwAuto() {
+                    /* Perspective 輸入框 */
+                    const perspInp = advTFPop.querySelector('[data-persp-inp]');
+                    if (perspInp && !perspInp._advKwBound) {
+                        perspInp._advKwBound = true;
+                        const menu = advTFPop.querySelector('[data-kwmenu="persp:val"]');
+                        const openIfEmpty = () => {
+                            if (String(perspInp.value || '').trim() === '' && menu) {
+                                advCloseKwMenu();
+                                menu.classList.add('is-open');
+                                advActiveMenu = menu;
+                            }
+                        };
+                        perspInp.addEventListener('focus', openIfEmpty);
+                        perspInp.addEventListener('click', e => { e.stopPropagation(); openIfEmpty(); });
+                        perspInp.addEventListener('input', () => {
+                            const v = String(perspInp.value || '').trim();
+                            if (!menu) return;
+                            if (v === '') { menu.classList.add('is-open'); advActiveMenu = menu; }
+                            else { menu.classList.remove('is-open'); if (advActiveMenu === menu) advActiveMenu = null; }
+                            menu.querySelectorAll('[data-kwval]').forEach(b => {
+                                b.classList.toggle('is-on', b.getAttribute('data-kwval') === v.toLowerCase());
+                            });
+                        });
+                        perspInp.addEventListener('blur', () => {
+                            setTimeout(() => {
+                                if (menu && !menu.contains(document.activeElement)) {
+                                    menu.classList.remove('is-open');
+                                    if (advActiveMenu === menu) advActiveMenu = null;
+                                }
+                            }, 150);
+                        });
+                    }
+                    /* Origin X/Y（只有有 kwmenu 的才綁；Z 軸無選單） */
+                    advTFPop.querySelectorAll('input[data-num]').forEach(inp => {
+                        if (inp._advKwBound) return;
+                        const parts = inp.getAttribute('data-num').split(':');
+                        const key = parts[1];
+                        const menu = advTFPop.querySelector('[data-kwmenu="' + parts[0] + ':' + key + '"]');
+                        if (!menu) return;
+                        inp._advKwBound = true;
+                        const openIfEmpty = () => {
+                            if (String(inp.value || '').trim() === '') {
+                                advCloseKwMenu();
+                                menu.classList.add('is-open');
+                                advActiveMenu = menu;
+                            }
+                        };
+                        inp.addEventListener('focus', openIfEmpty);
+                        inp.addEventListener('click', e => { e.stopPropagation(); openIfEmpty(); });
+                        inp.addEventListener('input', () => {
+                            const v = String(inp.value || '').trim();
+                            if (v === '') { menu.classList.add('is-open'); advActiveMenu = menu; }
+                            else { menu.classList.remove('is-open'); if (advActiveMenu === menu) advActiveMenu = null; }
+                            menu.querySelectorAll('[data-kwval]').forEach(b => {
+                                b.classList.toggle('is-on', b.getAttribute('data-kwval') === v.toLowerCase());
+                            });
+                        });
+                        inp.addEventListener('blur', () => {
+                            setTimeout(() => {
+                                if (!menu.contains(document.activeElement)) {
+                                    menu.classList.remove('is-open');
+                                    if (advActiveMenu === menu) advActiveMenu = null;
+                                }
+                            }, 150);
+                        });
+                    });
+                }
+
+                /* Popover 內 Reset value 點擊後，刷新 adv 彈窗（既有的 prop reset 委派只刷新主扇區） */
+                document.addEventListener('click', function(e) {
+                    const rst = e.target.closest('[data-pop-reset]');
+                    if (!rst) return;
+                    if (rst.getAttribute('data-pop-reset-kind') !== 'prop') return;
+                    const key = rst.getAttribute('data-pop-reset-key');
+                    if (['backface-visibility','perspective','transform-origin','perspective-origin'].indexOf(key) !== -1) {
+                        setTimeout(function() {
+                            advReadState();
+                            advPaintBtnState();
+                            advSyncLabelSets();
+                            advPaintUI();
+                        }, 60);
+                    }
+                }, true);
+
                 /* 選取元件改變 / 樣式被外部改動 → 重新讀值並刷新彈窗 */
                 editor.on('component:selected', () => {
                     advPaintBtnState();
-                    if (advOpen) { advReadState(); advPaintUI(); }
+                    if (advOpen) { advReadState(); advSyncLabelSets(); advPaintUI(); }
                 });
                 editor.on('component:styleUpdate', () => {
                     advPaintBtnState();
-                    if (advOpen) { advReadState(); advPaintUI(); }
+                    if (!advOpen) return;
+                    /* 使用者正在 adv 彈窗內編輯時不回讀 CSS：
+                       CSS 會為了補位寫入預設 X/Y（例如 50%），回讀會把它當成使用者設定值。 */
+                    const editingInside = advTFPop.contains(document.activeElement);
+                    if (!editingInside) advReadState();
+                    advSyncLabelSets();
+                    advPaintUI();
                 });
                 advPaintBtnState();
 
@@ -29598,7 +29706,6 @@
                         '<div class="st-tfp__row">' +
                         '  <span class="st-tfp__ico">' + a.icon + '</span>' +
                         '  <span class="st-prop-label st-tfp__label" data-tf-label="' + i + '">' + esc(a.label) +
-                        '    <span class="st-prop-label__dot"></span></span>' +
                         '  <label class="st-tp__input st-tfp__input">' +
                         '    <input type="text" inputmode="decimal" spellcheck="false" data-tf-axis="' + i + '"' +
                         '           value="' + esc(item.vals[i]) + '" aria-label="' + esc(a.label) + '">' +
@@ -29713,9 +29820,13 @@
                 });
                 document.addEventListener('mousedown', e => {
                     if (root.contains(e.target)) return;
+                    /* Popover（含 Reset value）掛在 body，不屬於 pop / advTFPop；
+                       點它時不要關閉編輯框，讓 Reset 能沿用同一個編輯狀態。 */
+                    const inPopover = e.target.closest &&
+                        e.target.closest('.popover, .st-popover, [data-pop-reset]');
                     closeMenu();
-                    if (popOpen && !pop.contains(e.target)) closePop();
-                    if (advOpen && !advTFPop.contains(e.target)) advClosePop();
+                    if (popOpen && !pop.contains(e.target) && !inPopover) closePop();
+                    if (advOpen && !advTFPop.contains(e.target) && !inPopover) advClosePop();
                 });
                 document.addEventListener('keydown', e => {
                     if (e.key !== 'Escape') return;
