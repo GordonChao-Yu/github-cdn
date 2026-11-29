@@ -20768,7 +20768,7 @@
                     '    <div class="st-ly__label">Family</div>',
                     '    <div role="combobox" aria-haspopup="listbox" class="st-ty__fam" data-ty="family-field">',
                     '      <div class="st-ty__fam-ctrl st-sel-input-height">',
-                    '        <input type="text" class="st-ty__fam-input" data-ty="family-input" autocomplete="off" spellcheck="false" aria-label="Font family placeholder="Arial" />',
+                    '        <input type="text" class="st-ty__fam-input" data-ty="family-input" autocomplete="off" spellcheck="false" aria-label="Font family" placeholder="Arial" />',
                     '        <div class="st-ty__fam-actions">',
                     '          <button type="button" class="st-ty__fam-btn" data-ty="family-open" title="選擇字體" aria-label="選擇字體" aria-expanded="false">' + ICO.famChev + '</button>',
                     '        </div>',
@@ -21638,9 +21638,8 @@
                     if (document.activeElement !== famInput) {
                         const own = String(read('font-family') || '').trim();
                         if (!own) {
-                             /* 未宣告時：輸入框留空，由 placeholder 顯示預設字體（Arial），
-                            避免把「預設狀態」誤顯示成已填入的值 */
-                            famInput.value = '';
+                            /* 未宣告時：預設顯示 Arial，並以次要文字色標示預設狀態 */
+                            famInput.value = FAMILY_DEFAULT_LABEL;
                             famInput.classList.add('is-inherited');
                         } else {
                             famInput.value = famLabelOf(own, famInput.value);
@@ -21730,12 +21729,7 @@
                 });
                 famInput.addEventListener('change', () => {
                     const raw = String(famInput.value || '').trim();
-                    if (!raw) {
-                        write('font-family', '');
-                        paint();
-                        return;
-                    }
-                    if (raw.toLowerCase() === FAMILY_DEFAULT_LABEL.toLowerCase()) {
+                    if (!raw || raw.toLowerCase() === FAMILY_DEFAULT_LABEL.toLowerCase()) {
                         write('font-family', FAMILY_DEFAULT_VALUE);
                         paint();
                         return;
