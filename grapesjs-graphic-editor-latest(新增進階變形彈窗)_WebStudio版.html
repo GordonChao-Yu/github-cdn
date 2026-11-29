@@ -15026,7 +15026,7 @@
                 'grid-auto-flow':    { title: 'Grid auto flow', code: 'grid-auto-flow: row;',     desc: 'How auto-placed items flow through the grid (rows or columns).',     mdn: 'https://developer.mozilla.org/docs/Web/CSS/grid-auto-flow', init: 'row', defaults: ['row', ''] },
                 'row-gap':           { title: 'Row gap',       code: 'row-gap: 0;',               desc: 'Gutter between rows of a flex or grid container.',                    mdn: 'https://developer.mozilla.org/docs/Web/CSS/row-gap', init: '0', defaults: ['0', '0px', ''], props: ['gap', 'row-gap', 'column-gap'] },
                 'column-gap':        { title: 'Column gap',    code: 'column-gap: 0;',            desc: 'Gutter between columns of a flex or grid container.',                 mdn: 'https://developer.mozilla.org/docs/Web/CSS/column-gap', init: '0', defaults: ['0', '0px', ''], props: ['gap', 'row-gap', 'column-gap'] },
-                'family':            { title: 'Family',        code: 'font-family: Arial, "Helvetica Neue", Helvetica, sans-serif;', desc: 'Sets the font family used to render the text. Defaults to Arial.',  mdn: 'https://developer.mozilla.org/docs/Web/CSS/font-family',    init: 'Arial',       defaults: ['Arial', 'Arial, "Helvetica Neue", Helvetica, sans-serif', ''], props: ['font-family'] },
+                'family':            { title: 'Family',        code: 'font-family: Arial, "Helvetica Neue", Helvetica, sans-serif;', desc: 'Sets the font family used to render the text. Defaults to Arial.',  mdn: 'https://developer.mozilla.org/docs/Web/CSS/font-family',    init: 'Arial',       defaults: [''], props: ['font-family'] },
                 'weight':            { title: 'Weight',        code: 'font-weight: normal;',           desc: 'Sets the boldness (weight) of the font.',                                        mdn: 'https://developer.mozilla.org/docs/Web/CSS/font-weight',    init: 'normal', defaults: ['normal', '400', ''], props: ['font-weight'] },
                 'color':             { title: 'Color',         code: 'color: currentcolor;',           desc: 'Sets the colour of the text and its decorations.',                               mdn: 'https://developer.mozilla.org/docs/Web/CSS/color',          init: 'currentcolor', defaults: ['currentcolor', ''], props: ['color'] },
                 'font-size':         { title: 'Size',          code: 'font-size: medium;',             desc: 'Sets the size of the font. Accepts numbers (px/rem) or keywords (small/medium/large).', mdn: 'https://developer.mozilla.org/docs/Web/CSS/font-size',     init: 'medium',   defaults: ['medium', ''] },
@@ -20768,7 +20768,7 @@
                     '    <div class="st-ly__label">Family</div>',
                     '    <div role="combobox" aria-haspopup="listbox" class="st-ty__fam" data-ty="family-field">',
                     '      <div class="st-ty__fam-ctrl st-sel-input-height">',
-                    '        <input type="text" class="st-ty__fam-input" data-ty="family-input" autocomplete="off" spellcheck="false" aria-label="Font family" />',
+                    '        <input type="text" class="st-ty__fam-input" data-ty="family-input" autocomplete="off" spellcheck="false" aria-label="Font family placeholder="Arial" />',
                     '        <div class="st-ty__fam-actions">',
                     '          <button type="button" class="st-ty__fam-btn" data-ty="family-open" title="選擇字體" aria-label="選擇字體" aria-expanded="false">' + ICO.famChev + '</button>',
                     '        </div>',
@@ -21620,7 +21620,6 @@
                 });
 
                 /* ---------------- Family 讀寫與 Fonts 選單邏輯 ---------------- */
-
                 function famLabelOf(v, preferred) {
                     const s = String(v || '').trim();
                     if (!s) return '';
@@ -21639,8 +21638,9 @@
                     if (document.activeElement !== famInput) {
                         const own = String(read('font-family') || '').trim();
                         if (!own) {
-                            /* 未宣告時：預設顯示 Arial，並以次要文字色標示預設狀態 */
-                            famInput.value = FAMILY_DEFAULT_LABEL;
+                             /* 未宣告時：輸入框留空，由 placeholder 顯示預設字體（Arial），
+                            避免把「預設狀態」誤顯示成已填入的值 */
+                            famInput.value = '';
                             famInput.classList.add('is-inherited');
                         } else {
                             famInput.value = famLabelOf(own, famInput.value);
@@ -21651,6 +21651,9 @@
                     const own = String(read('font-family') || '').trim();
                     if (famBtn) famBtn.classList.toggle('is-default-family', !own);
                     if (fpOpen) fpSyncCurrent();
+                    /* defaults 改為 [''] 後，選 Arial 也算已設定；立即同步晶片，
+                    不必等下一次選取或 MutationObserver 的延遲同步 */
+                    studioSyncPropStates();
                 }
                 function fpSyncCurrent() {
                     const cur = String(read('font-family') || '').trim() || FAMILY_DEFAULT_VALUE;
@@ -21727,7 +21730,12 @@
                 });
                 famInput.addEventListener('change', () => {
                     const raw = String(famInput.value || '').trim();
-                    if (!raw || raw.toLowerCase() === FAMILY_DEFAULT_LABEL.toLowerCase()) {
+                    if (!raw) {
+                        write('font-family', '');
+                        paint();
+                        return;
+                    }
+                    if (raw.toLowerCase() === FAMILY_DEFAULT_LABEL.toLowerCase()) {
                         write('font-family', FAMILY_DEFAULT_VALUE);
                         paint();
                         return;
@@ -28480,16 +28488,14 @@
                    數值直接寫回元件的 inline style；未宣告時顯示 CSS 預設值。
                    ---------------------------------------------------------------- */
                 const ADV_ORIGIN_9 = [
-                    { x: 0, y: 0 }, { x: 50, y: 0 }, { x: 100, y: 0 },
-                    { x: 0, y: 50 }, { x: 50, y: 50 }, { x: 100, y: 50 },
-                    { x: 0, y: 100 }, { x: 50, y: 100 }, { x: 100, y: 100 }
+                    { x: 0, y: 0, xkw: 'left', ykw: 'left' }, { x: 50, y: 0, xkw: 'center', ykw: 'left' }, { x: 100, y: 0, xkw: 'right', ykw: 'left' },
+                    { x: 0, y: 50, xkw: 'left', ykw: 'center' }, { x: 50, y: 50, xkw: 'center', ykw: 'center' }, { x: 100, y: 50, xkw: 'right', ykw: 'center' },
+                    { x: 0, y: 100, xkw: 'left', ykw: 'right' }, { x: 50, y: 100, xkw: 'center', ykw: 'right' }, { x: 100, y: 100, xkw: 'right', ykw: 'right' }
                 ];
-                const ADV_BACKFACE = [{ v: 'visible', l: 'visible' }, { v: 'hidden', l: 'hidden' }];
-                const ADV_PERSPECTIVE = ['none', '100px', '200px', '400px', '600px', '800px',
-                    '1000px', '1600px', '2000px'];
-                /* origin 的關鍵字 → 等價百分比（left/top=0、center=50、right/bottom=100） */
-                const ADV_KW = { left: 0, top: 0, center: 50, right: 100, bottom: 100 };
-                const ADV_CLOSE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+                const ADV_BACKFACE_KW = ['inherit', 'initial', 'unset', 'hidden', 'visible'];
+                const ADV_PERSPECTIVE_KW = ['inherit', 'initial', 'none', 'unset'];
+                const ADV_ORIGIN_KW = ['left', 'center', 'right'];
+                const ADV_KW_PCT = { left: 0, center: 50, right: 100, top: 0, bottom: 100 };                const ADV_CLOSE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
                     'stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>';
 
                 const ADV_CSS = [
@@ -28593,7 +28599,7 @@
                     '/* 一般列：左標籤 + 右控制項（Backface visibility / Perspective） */',
                     '.st-advTF__row {',
                     '    display: grid;',
-                    '    grid-template-columns: minmax(0, 1fr) 71px;',
+                    '    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);',
                     '    align-items: center;',
                     '    gap: 8px;',
                     '}',
@@ -28610,38 +28616,126 @@
                     '    line-height: 1.25;',
                     '    color: var(--studio-text-1);',
                     '}',
-                    '.st-advTF__select {',
-                    '    width: 100%;',
+                    '/* 晶片控件（比照 Size st-sz__len / Layout st-gap__len） */',
+                    '.st-advTF__len {',
+                    '    position: relative;',
+                    '    display: flex;',
+                    '    align-items: center;',
                     '    height: var(--st-advTF-ctl);',
                     '    padding: 0 6px;',
                     '    box-sizing: border-box;',
                     '    border: 1px solid transparent;',
                     '    border-radius: 6px;',
                     '    background: #ebe9ea;',
-                    '    color: var(--studio-text-1);',
-                    '    font: inherit;',
-                    '    font-size: 12.5px;',
-                    '    cursor: pointer;',
-                    '    outline: none;',
-                    '    appearance: none;',
-                    '    -webkit-appearance: none;',
+                    '    gap: 4px;',
                     '}',
-                    '.st-advTF__select:focus {',
+                    '.st-advTF__len:focus-within {',
                     '    border-color: var(--studio-accent);',
                     '    background: #ffffff;',
                     '}',
-                    '.st-advTF__select option {',
-                    '    background: #ffffff;',
-                    '    color: #2f2f35;',
+                    '.st-advTF__len.is-set {',
+                    '    background: rgba(109, 92, 246, .10);',
+                    '    border-color: rgba(109, 92, 246, .28);',
                     '}',
-                    '/* 只有 Perspective 帶下拉箭頭（Backface visibility 依附圖無箭頭） */',
-                    '.st-advTF__select--arrow {',
-                    '    padding-right: 22px;',
-                    '    background-image: url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'14\' height=\'14\' viewBox=\'0 0 24 24\' fill=\'%238b8b95\'%3E%3Cpath d=\'M7.41 8.58L12 13.17l4.59-4.59L18 10l-6 6-6-6 1.41-1.42z\'/%3E%3C/svg%3E");',
-                    '    background-repeat: no-repeat;',
-                    '    background-position: right 5px center;',
+                    '.st-advTF__len input {',
+                    '    flex: 1 1 auto;',
+                    '    min-width: 0;',
+                    '    width: 100%;',
+                    '    padding: 0;',
+                    '    border: 0;',
+                    '    outline: none;',
+                    '    background: transparent;',
+                    '    color: var(--studio-text-1);',
+                    '    font: inherit;',
+                    '    font-size: 12.5px;',
                     '}',
-                    '/* 原點：左側 3×3 點陣 + 右側 X/Y/Z 數值列 */',
+                    '.st-advTF__len-btn {',
+                    '    flex: 0 0 auto;',
+                    '    display: inline-flex;',
+                    '    align-items: center;',
+                    '    padding: 0;',
+                    '    border: 0;',
+                    '    background: transparent;',
+                    '    color: var(--studio-text-2);',
+                    '    font: inherit;',
+                    '    font-size: 12.5px;',
+                    '    cursor: pointer;',
+                    '    white-space: nowrap;',
+                    '}',
+                    '.st-advTF__len-btn:hover { color: var(--studio-text-1); }',
+                    '.st-advTF__len-unit {',
+                    '    flex: 0 0 auto;',
+                    '    padding: 0;',
+                    '    border: 0;',
+                    '    background: transparent;',
+                    '    color: var(--studio-text-3);',
+                    '    font-size: 10.5px;',
+                    '    letter-spacing: .4px;',
+                    '    text-transform: uppercase;',
+                    '    cursor: pointer;',
+                    '    font-family: inherit;',
+                    '    min-width: 0;',
+                    '}',
+                    '.st-advTF__len-unit:hover { color: var(--studio-text-2); text-decoration: underline; }',
+                    '.st-advTF__len-reset {',
+                    '    display: none;',
+                    '    align-items: center;',
+                    '    justify-content: center;',
+                    '    width: 16px;',
+                    '    height: 16px;',
+                    '    padding: 0;',
+                    '    margin-left: 2px;',
+                    '    border: 0;',
+                    '    border-radius: 4px;',
+                    '    background: transparent;',
+                    '    color: var(--studio-text-3);',
+                    '    cursor: pointer;',
+                    '}',
+                    '.st-advTF__len.is-set .st-advTF__len-reset { display: inline-flex; }',
+                    '.st-advTF__len-reset:hover { background: rgba(229,72,77,.10); color: #e5484d; }',
+                    '.st-advTF__len-reset svg { width: 12px; height: 12px; display: block; }',
+                    '.st-advTF__kwmenu {',
+                    '    display: none;',
+                    '    position: absolute;',
+                    '    top: 100%;',
+                    '    left: 0;',
+                    '    right: 0;',
+                    '    margin-top: 4px;',
+                    '    z-index: 10002;',
+                    '    background: var(--studio-elev-1, #fff);',
+                    '    border: 1px solid var(--studio-border, #e2e2e6);',
+                    '    border-radius: 6px;',
+                    '    box-shadow: 0 4px 12px rgba(0,0,0,0.15);',
+                    '    padding: 4px 0;',
+                    '    min-width: 110px;',
+                    '}',
+                    '.st-advTF__kwmenu.is-open { display: block; }',
+                    '.st-advTF__kwmenu .st-ly__btn {',
+                    '    display: flex;',
+                    '    align-items: center;',
+                    '    justify-content: space-between;',
+                    '    width: 100%;',
+                    '    padding: 5px 10px;',
+                    '    border: 0;',
+                    '    background: transparent;',
+                    '    color: var(--studio-text-1);',
+                    '    font: inherit;',
+                    '    font-size: 12.5px;',
+                    '    text-align: left;',
+                    '    cursor: pointer;',
+                    '}',
+                    '.st-advTF__kwmenu .st-ly__btn:hover { background: var(--studio-hover-soft); }',
+                    '.st-advTF__kwmenu .st-ly__btn.is-on { color: var(--studio-accent); }',
+                    '.st-advTF__kwmenu .st-ly__btn.is-on::after {',
+                    '    content: "✓";',
+                    '    font-size: 12px;',
+                    '    color: var(--studio-accent);',
+                    '}',
+                    '.st-advTF__len.is-kw input { color: var(--studio-text-2); }',
+                    '.st-advTF__kwonly { cursor: pointer; justify-content: space-between; }',
+                    '.st-advTF__kwonly .st-advTF__len-btn { flex: 1 1 auto; text-align: left; }',
+                    '.st-advTF__chev { width: 14px; height: 14px; color: var(--studio-text-3); flex: 0 0 auto; }',
+                    '/* 原點：左側 3×3 點陣 + 右側 X/Y/Z 數值列 */',                    '/* 原點：左側 3×3 點陣 + 右側 X/Y/Z 數值列 */',
                     '.st-advTF__origin {',
                     '    display: flex;',
                     '    align-items: center;',
@@ -28769,21 +28863,32 @@
                 advStyle.textContent = ADV_CSS;
                 document.head.appendChild(advStyle);
 
-                /* X / Y / Z 數值列 */
-                function advNumRow(scope, key, axis, unit, toggle) {
+                /* X / Y / Z 數值列（晶片控件 + 關鍵字選單 + Reset，比照 st-sz__len） */
+                const ADV_KW_BTN_SVG = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7.41 8.58 12 13.17l4.59-4.59"/></svg>';
+                const ADV_RESET_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+                const ADV_CHEV_SVG = '<svg viewBox="0 0 24 24" class="st-advTF__chev" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7.41 8.58 12 13.17l4.59-4.59"/></svg>';
+                function advKwMenuHtml(scope, key, kws) {
+                    return '<div class="st-advTF__kwmenu" data-kwmenu="' + scope + ':' + key + '">' +
+                        kws.map(kw => '<button type="button" class="st-ly__btn" data-kwval="' + kw + '"><span>' + kw + '</span></button>').join('') +
+                        '</div>';
+                }
+                function advNumRow(scope, key, axis, unit, toggle, kws) {
+                    const hasKw = kws && kws.length;
                     return '<div class="st-advTF__nrow">' +
                         '<span class="st-advTF__ax">' + axis + '</span>' +
-                        '<label class="st-advTF__inputwrap">' +
+                        '<div class="st-advTF__inputwrap st-advTF__len" data-numwrap="' + scope + ':' + key + '">' +
                         '  <input type="text" inputmode="decimal" spellcheck="false" ' +
                         '         data-num="' + scope + ':' + key + '" aria-label="' + axis + '">' +
                         '  ' + (toggle
-                            ? '<button type="button" class="st-advTF__unit" data-unit="' + scope + ':' + key + '" ' +
+                            ? '<button type="button" class="st-advTF__len-unit st-advTF__unit" data-unit="' + scope + ':' + key + '" ' +
                               'title="切換單位">' + unit + '</button>'
                             : '<span class="st-advTF__unit" data-unit="' + scope + ':' + key + '">' + unit + '</span>') +
-                        '</label>' +
+                        (hasKw ? '  <button type="button" class="st-advTF__len-btn" data-kwtog="' + scope + ':' + key + '" title="關鍵字">' + ADV_KW_BTN_SVG + '</button>' : '') +
+                        '  <button type="button" class="st-advTF__len-reset" data-reset="' + scope + ':' + key + '" title="Reset value">' + ADV_RESET_SVG + '</button>' +
+                        (hasKw ? advKwMenuHtml(scope, key, kws) : '') +
+                        '</div>' +
                         '</div>';
-                }
-                function advGrid(scope) {
+                }                function advGrid(scope) {
                     return '<div class="st-advTF__grid" data-grid="' + scope + '">' +
                         ADV_ORIGIN_9.map((p, i) =>
                             '<button type="button" class="st-advTF__dot" data-dot="' + i + '" ' +
@@ -28805,146 +28910,220 @@
                     '<div class="st-advTF__body">',
                     '  <div class="st-advTF__row">',
                     '    <div class="st-advTF__label">Backface visibility</div>',
-                    '    <select class="st-advTF__select" data-f="backface" aria-label="Backface visibility"></select>',
+                    '    <div class="st-advTF__len st-advTF__kwonly" data-numwrap="backface:val">' +
+                    '      <button type="button" class="st-advTF__len-btn" data-kwtog="backface:val">visible</button>' +
+                    '      ' + ADV_CHEV_SVG +
+                    '      <button type="button" class="st-advTF__len-reset" data-reset="backface:val" title="Reset value">' + ADV_RESET_SVG + '</button>' +
+                    '      ' + advKwMenuHtml('backface', 'val', ADV_BACKFACE_KW) +
+                    '    </div>',
                     '  </div>',
                     '  <div class="st-advTF__sec">Transform Origin</div>',
                     '  <div class="st-advTF__origin">',
                     '    ' + advGrid('to'),
                     '    <div class="st-advTF__nums">',
-                    '      ' + advNumRow('to', 'x', 'X', '%', true),
-                    '      ' + advNumRow('to', 'y', 'Y', '%', true),
-                    '      ' + advNumRow('to', 'z', 'Z', 'px', false),
+                    '      ' + advNumRow('to', 'x', 'X', '%', true, ADV_ORIGIN_KW),
+                    '      ' + advNumRow('to', 'y', 'Y', '%', true, ADV_ORIGIN_KW),
+                    '      ' + advNumRow('to', 'z', 'Z', 'px', false, null),
                     '    </div>',
                     '  </div>',
                     '  <div class="st-advTF__row">',
                     '    <div class="st-advTF__label">Perspective</div>',
-                    '    <select class="st-advTF__select st-advTF__select--arrow" data-f="perspective" aria-label="Perspective"></select>',
+                    '    <div class="st-advTF__len st-advTF__len--persp" data-numwrap="persp:val">' +
+                    '      <input type="text" inputmode="decimal" spellcheck="false" data-persp-inp placeholder="none" aria-label="Perspective">' +
+                    '      <button type="button" class="st-advTF__len-unit" data-persp-unit title="切換單位">PX</button>' +
+                    '      <button type="button" class="st-advTF__len-btn" data-kwtog="persp:val" title="關鍵字">' + ADV_KW_BTN_SVG + '</button>' +
+                    '      <button type="button" class="st-advTF__len-reset" data-reset="persp:val" title="Reset value">' + ADV_RESET_SVG + '</button>' +
+                    '      ' + advKwMenuHtml('persp', 'val', ADV_PERSPECTIVE_KW) +
+                    '    </div>',
                     '  </div>',
                     '  <div class="st-advTF__sec">Perspective Origin</div>',
                     '  <div class="st-advTF__origin">',
                     '    ' + advGrid('po'),
                     '    <div class="st-advTF__nums">',
-                    '      ' + advNumRow('po', 'x', 'X', '%', true),
-                    '      ' + advNumRow('po', 'y', 'Y', '%', true),
+                    '      ' + advNumRow('po', 'x', 'X', '%', true, ADV_ORIGIN_KW),
+                    '      ' + advNumRow('po', 'y', 'Y', '%', true, ADV_ORIGIN_KW),
                     '    </div>',
                     '  </div>',
                     '</div>',
-                ].join('');
-                document.body.appendChild(advTFPop);
+                ].join('');                document.body.appendChild(advTFPop);
 
                 const advBtn = root.querySelector('.st-tf-advanceTf');
-                const advBackfaceSel = advTFPop.querySelector('[data-f="backface"]');
-                const advPerspSel = advTFPop.querySelector('[data-f="perspective"]');
-                advBackfaceSel.innerHTML = ADV_BACKFACE.map(o =>
-                    '<option value="' + o.v + '">' + o.l + '</option>').join('');
-                advPerspSel.innerHTML = ADV_PERSPECTIVE.map(v =>
-                    '<option value="' + v + '">' + v + '</option>').join('');
-
-                /* ---------------- 進階變形的即時狀態 ---------------- */
+                /* ---------------- 進階變形的即時狀態 ----------------
+                   每個軸的值：null=未宣告(預設)；{kw:'left'|'center'|'right'} 關鍵字模式；{n,u} 數值模式
+                   ------------------------------------------------ */
                 const advState = {
-                    backface: 'visible',
-                    to: { x: { n: 50, u: '%' }, y: { n: 50, u: '%' }, z: { n: 0, u: 'px' } },
-                    persp: 'none',
-                    po: { x: { n: 50, u: '%' }, y: { n: 50, u: '%' } }
+                    backface: null,
+                    to: { x: null, y: null, z: { n: 0, u: 'px' } },
+                    persp: null,
+                    po: { x: null, y: null }
                 };
                 let advOpen = false;
+                let advActiveMenu = null;
 
                 function advSel() { return editor.getSelected(); }
                 function advNumText(n) {
                     const v = Math.round(Number(n) * 1000) / 1000;
                     return String(v);
                 }
-                function advLenText(p) { return advNumText(p.n) + p.u; }
-                /* 解析一個 CSS 長度；關鍵字換算成百分比 */
-                function advParseLen(tok, defUnit) {
+                function advIsKw(v) { return v && typeof v === 'object' && typeof v.kw === 'string'; }
+                function advIsNum(v) { return v && typeof v === 'object' && typeof v.n === 'number'; }
+                function advValText(v) {
+                    if (advIsKw(v)) return v.kw;
+                    if (advIsNum(v)) return advNumText(v.n) + v.u;
+                    return '';
+                }
+                function advParseTok(tok, defUnit, kwSet) {
                     const s = String(tok == null ? '' : tok).trim();
                     if (!s) return null;
                     const kw = s.toLowerCase();
-                    if (Object.prototype.hasOwnProperty.call(ADV_KW, kw)) return { n: ADV_KW[kw], u: '%' };
+                    if (kwSet && kwSet.indexOf(kw) !== -1) return { kw: kw };
+                    if (Object.prototype.hasOwnProperty.call(ADV_KW_PCT, kw)) return { kw: kw };
                     const m = /^(-?(?:\d+|\d*\.\d+))\s*(%|[a-z]{1,4})?$/i.exec(s);
                     if (!m) return null;
                     return { n: parseFloat(m[1]), u: (m[2] || defUnit || 'px').toLowerCase() };
                 }
-                /* 讀某個 origin 屬性 → {x,y(,z)}；缺值時用 CSS 預設值補 */
-                function advReadOrigin(prop, count, defs) {
+                function advReadOrigin(prop, count, zDef) {
                     const sel = advSel();
                     const raw = sel ? String(studioEffProp(sel, prop) || '').trim() : '';
                     const toks = raw ? raw.split(/\s+/) : [];
                     const keys = ['x', 'y', 'z'];
+                    const defs = [null, null, zDef || { n: 0, u: 'px' }];
                     const out = {};
                     for (let i = 0; i < count; i++) {
-                        const p = toks[i] ? advParseLen(toks[i], 'px') : null;
-                        out[keys[i]] = p ? { n: p.n, u: p.u } : { n: defs[i][0], u: defs[i][1] };
+                        const p = toks[i] ? advParseTok(toks[i], i === 2 ? 'px' : '%', ADV_ORIGIN_KW) : null;
+                        out[keys[i]] = p || defs[i];
                     }
                     return out;
                 }
-                /* 寫回元件的 inline style */
                 function advApplyOrigin(prop, scope) {
                     const sel = advSel();
                     if (!sel) return;
                     const st = advState[scope];
                     const keys = scope === 'to' ? ['x', 'y', 'z'] : ['x', 'y'];
-                    sel.addStyle({ [prop]: keys.map(k => advLenText(st[k])).join(' ') });
+                    const parts = [];
+                    keys.forEach(k => {
+                        const v = st[k];
+                        if (advIsKw(v)) parts.push(v.kw);
+                        else if (advIsNum(v)) parts.push(advValText(v));
+                    });
+                    if (parts.length) sel.addStyle({ [prop]: parts.join(' ') });
+                    else sel.removeStyle({ property: prop });
                 }
-                /* 讀元件 → advState */
+                function advApplyPersp() {
+                    const sel = advSel();
+                    if (!sel) return;
+                    if (advState.persp == null) sel.removeStyle({ property: 'perspective' });
+                    else if (advIsKw(advState.persp)) sel.addStyle({ perspective: advState.persp.kw });
+                    else if (advIsNum(advState.persp)) sel.addStyle({ perspective: advValText(advState.persp) });
+                }
+                function advApplyBackface() {
+                    const sel = advSel();
+                    if (!sel) return;
+                    if (advState.backface == null) sel.removeStyle({ property: 'backface-visibility' });
+                    else sel.addStyle({ 'backface-visibility': advState.backface });
+                }
                 function advReadState() {
                     const sel = advSel();
                     const bf = sel ? String(studioEffProp(sel, 'backface-visibility') || '').trim().toLowerCase() : '';
-                    advState.backface = (bf === 'hidden') ? 'hidden' : 'visible';
+                    advState.backface = bf ? bf : null;
                     let pv = sel ? String(studioEffProp(sel, 'perspective') || '').trim().toLowerCase() : '';
-                    if (!pv) pv = 'none';
-                    advState.persp = pv;
-                    advState.to = advReadOrigin('transform-origin', 3, [[50, '%'], [50, '%'], [0, 'px']]);
-                    advState.po = advReadOrigin('perspective-origin', 2, [[50, '%'], [50, '%']]);
+                    if (!pv) advState.persp = null;
+                    else if (ADV_PERSPECTIVE_KW.indexOf(pv) !== -1) advState.persp = (pv === 'none') ? null : { kw: pv };
+                    else {
+                        const p = advParseTok(pv, 'px', null);
+                        advState.persp = p || { kw: pv };
+                    }
+                    advState.to = advReadOrigin('transform-origin', 3, { n: 0, u: 'px' });
+                    advState.po = advReadOrigin('perspective-origin', 2, null);
                 }
-                /* advState → 畫面 */
+                function advCloseKwMenu() {
+                    if (advActiveMenu) { advActiveMenu.classList.remove('is-open'); advActiveMenu = null; }
+                }
+                function advToggleKwMenu(menu) {
+                    if (!menu) return;
+                    const open = menu.classList.contains('is-open');
+                    advCloseKwMenu();
+                    if (!open) { menu.classList.add('is-open'); advActiveMenu = menu; }
+                }
                 function advPaintUI() {
                     const sel = advSel();
                     advTFPop.classList.toggle('is-disabled', !sel);
-                    advBackfaceSel.value = advState.backface;
-                    /* 目前的 perspective 不在預設清單 → 補一個選項進去 */
-                    if (advState.persp !== 'none' && ADV_PERSPECTIVE.indexOf(advState.persp) === -1) {
-                        let has = false;
-                        advPerspSel.querySelectorAll('option').forEach(o => { if (o.value === advState.persp) has = true; });
-                        if (!has) {
-                            const opt = document.createElement('option');
-                            opt.value = advState.persp;
-                            opt.textContent = advState.persp;
-                            advPerspSel.appendChild(opt);
-                        }
-                    }
-                    advPerspSel.value = advState.persp;
+                    /* Backface */
+                    const bfWrap = advTFPop.querySelector('[data-numwrap="backface:val"]');
+                    const bfBtn = bfWrap ? bfWrap.querySelector('[data-kwtog="backface:val"]') : null;
+                    const bfVal = advState.backface || 'visible';
+                    if (bfBtn) bfBtn.textContent = bfVal;
+                    if (bfWrap) bfWrap.classList.toggle('is-set', advState.backface != null);
+                    const bfMenu = advTFPop.querySelector('[data-kwmenu="backface:val"]');
+                    if (bfMenu) bfMenu.querySelectorAll('[data-kwval]').forEach(b => {
+                        b.classList.toggle('is-on', b.getAttribute('data-kwval') === bfVal);
+                    });
+                    /* Perspective */
+                    const perspInp = advTFPop.querySelector('[data-persp-inp]');
+                    const perspUnitBtn = advTFPop.querySelector('[data-persp-unit]');
+                    const perspWrap = advTFPop.querySelector('[data-numwrap="persp:val"]');
+                    const perspMenu = advTFPop.querySelector('[data-kwmenu="persp:val"]');
+                    let perspText = '', perspUnit = 'PX', perspIsKw = false, perspKwVal = '';
+                    if (advState.persp == null) { perspText = ''; }
+                    else if (advIsKw(advState.persp)) { perspText = advState.persp.kw; perspIsKw = true; perspKwVal = advState.persp.kw; }
+                    else if (advIsNum(advState.persp)) { perspText = advNumText(advState.persp.n); perspUnit = advState.persp.u.toUpperCase(); }
+                    if (perspInp && document.activeElement !== perspInp) perspInp.value = perspText;
+                    if (perspInp) perspInp.setAttribute('placeholder', 'none');
+                    if (perspUnitBtn) { perspUnitBtn.textContent = perspUnit; perspUnitBtn.style.display = perspIsKw ? 'none' : ''; }
+                    if (perspWrap) { perspWrap.classList.toggle('is-set', advState.persp != null); perspWrap.classList.toggle('is-kw', perspIsKw); }
+                    if (perspMenu) perspMenu.querySelectorAll('[data-kwval]').forEach(b => {
+                        b.classList.toggle('is-on', b.getAttribute('data-kwval') === perspKwVal);
+                    });
+                    /* Origin 數值列 */
                     advTFPop.querySelectorAll('[data-num]').forEach(inp => {
                         const parts = inp.getAttribute('data-num').split(':');
-                        const p = advState[parts[0]][parts[1]];
-                        if (document.activeElement !== inp) inp.value = advNumText(p.n);
+                        const v = advState[parts[0]][parts[1]];
+                        const wrap = inp.closest('[data-numwrap]');
                         const u = advTFPop.querySelector('[data-unit="' + parts[0] + ':' + parts[1] + '"]');
-                        if (u) u.textContent = p.u;
+                        let txt = '', unitTxt = (parts[1] === 'z' ? 'px' : '%'), isKw = false, kwVal = '';
+                        if (v == null) txt = '';
+                        else if (advIsKw(v)) { txt = v.kw; isKw = true; kwVal = v.kw; unitTxt = '%'; }
+                        else if (advIsNum(v)) { txt = advNumText(v.n); unitTxt = v.u; }
+                        if (document.activeElement !== inp) inp.value = txt;
+                        inp.setAttribute('placeholder', parts[1] === 'z' ? '0' : '50%');
+                        if (u) { u.textContent = unitTxt.toUpperCase(); u.style.display = isKw ? 'none' : ''; }
+                        if (wrap) { wrap.classList.toggle('is-set', v != null); wrap.classList.toggle('is-kw', isKw); }
+                        const menu = advTFPop.querySelector('[data-kwmenu="' + parts[0] + ':' + parts[1] + '"]');
+                        if (menu) menu.querySelectorAll('[data-kwval]').forEach(b => {
+                            b.classList.toggle('is-on', b.getAttribute('data-kwval') === kwVal);
+                        });
                     });
+                    /* 九宮格 */
                     advTFPop.querySelectorAll('[data-grid]').forEach(grid => {
                         const scope = grid.getAttribute('data-grid');
                         const st = advState[scope];
                         let idx = -1;
-                        if (st.x.u === '%' && st.y.u === '%' &&
-                            [0, 50, 100].indexOf(st.x.n) !== -1 && [0, 50, 100].indexOf(st.y.n) !== -1) {
-                            idx = (st.y.n / 50) * 3 + (st.x.n / 50);
+                        const xv = st.x, yv = st.y;
+                        let xpct = null, ypct = null;
+                        if (advIsKw(xv) && ADV_KW_PCT[xv.kw] != null) xpct = ADV_KW_PCT[xv.kw];
+                        else if (advIsNum(xv) && xv.u === '%') xpct = xv.n;
+                        if (advIsKw(yv) && ADV_KW_PCT[yv.kw] != null) ypct = ADV_KW_PCT[yv.kw];
+                        else if (advIsNum(yv) && yv.u === '%') ypct = yv.n;
+                        if (xpct != null && ypct != null &&
+                            [0, 50, 100].indexOf(xpct) !== -1 && [0, 50, 100].indexOf(ypct) !== -1) {
+                            idx = (ypct / 50) * 3 + (xpct / 50);
                         }
                         grid.querySelectorAll('[data-dot]').forEach(d => {
                             d.classList.toggle('is-on', parseInt(d.getAttribute('data-dot'), 10) === idx);
                         });
                     });
                 }
-                /* 3×3 點陣 → 寫入 X/Y（百分比） */
+                /* 3×3 點陣 → 設置 X/Y 關鍵字（原樣寫入 left/center/right） */
                 function advApplyDot(scope, i) {
                     const p = ADV_ORIGIN_9[i];
                     if (!p) return;
-                    advState[scope].x = { n: p.x, u: '%' };
-                    advState[scope].y = { n: p.y, u: '%' };
+                    advState[scope].x = { kw: p.xkw };
+                    advState[scope].y = { kw: p.ykw };
                     if (scope === 'to') advApplyOrigin('transform-origin', 'to');
                     else advApplyOrigin('perspective-origin', 'po');
+                    advPaintBtnState();
                     advPaintUI();
-                }
-                /* ---------------- 彈窗定位（比照 Background layer） ---------------- */
+                }                /* ---------------- 彈窗定位（比照 Background layer） ---------------- */
                 function advPanelLeft() {
                     const cands = ['#right-panel-body', '.gjs-pn-views-container', '.gjs-right-panel'];
                     for (const sel of cands) {
@@ -28991,69 +29170,177 @@
                     advTFPop.classList.remove('is-open');
                 }
                 /* ---------------- 彈窗事件 ---------------- */
-                advTFPop.addEventListener('change', e => {
-                    if (e.target.closest('[data-f="backface"]')) {
-                        advState.backface = advBackfaceSel.value;
-                        const sel = advSel();
-                        if (sel) sel.addStyle({ 'backface-visibility': advState.backface });
-                        return;
-                    }
-                    if (e.target.closest('[data-f="perspective"]')) {
-                        advState.persp = advPerspSel.value;
-                        const sel = advSel();
-                        if (sel) sel.addStyle({ perspective: advState.persp });
-                        return;
-                    }
-                    const inp = e.target.closest('[data-num]');
-                    if (inp) { advPaintUI(); return; }
+                /* 點擊外部關閉 kwmenu */
+                document.addEventListener('click', e => {
+                    if (!advOpen) { advCloseKwMenu(); return; }
+                    if (e.target.closest('.st-advTF__kwmenu')) return;
+                    if (e.target.closest('[data-kwtog]')) return;
+                    advCloseKwMenu();
                 });
-                advTFPop.addEventListener('input', e => {
-                    const inp = e.target.closest('[data-num]');
-                    if (!inp) return;
-                    const parts = inp.getAttribute('data-num').split(':');
-                    const scope = parts[0], key = parts[1];
-                    /* 允許直接輸入單位，例如 30px */
-                    let txt = String(inp.value).trim();
-                    let u = advState[scope][key].u;
-                    const m = /^(-?(?:\d+|\d*\.\d+))\s*(%|[a-z]{1,4})$/i.exec(txt);
-                    if (m) { txt = m[1]; u = m[2].toLowerCase(); }
-                    const n = parseFloat(txt);
-                    if (!isFinite(n)) return;
-                    advState[scope][key] = { n: n, u: u };
-                    const uEl = advTFPop.querySelector('[data-unit="' + scope + ':' + key + '"]');
-                    if (uEl) uEl.textContent = u;
-                    if (scope === 'to') advApplyOrigin('transform-origin', 'to');
-                    else advApplyOrigin('perspective-origin', 'po');
-                    advTFPop.querySelectorAll('[data-grid="' + scope + '"] [data-dot]').forEach(d => {
-                        const p = ADV_ORIGIN_9[parseInt(d.getAttribute('data-dot'), 10)];
-                        const on = advState[scope].x.u === '%' && advState[scope].y.u === '%' &&
-                            advState[scope].x.n === p.x && advState[scope].y.n === p.y;
-                        d.classList.toggle('is-on', on);
-                    });
-                });
+
                 advTFPop.addEventListener('click', e => {
-                    if (e.target.closest('[data-act="close"]')) { advClosePop(); return; }
+                    if (e.target.closest('[data-act="close"]')) { advCloseKwMenu(); advClosePop(); return; }
+
                     const dot = e.target.closest('[data-dot]');
                     if (dot) {
                         const grid = dot.closest('[data-grid]');
                         advApplyDot(grid.getAttribute('data-grid'), parseInt(dot.getAttribute('data-dot'), 10));
                         return;
                     }
-                    /* 單位切換：% ↔ px（Z 只能是長度，不提供切換） */
-                    const uEl = e.target.closest('button.st-advTF__unit');
-                    if (uEl) {
-                        const parts = uEl.getAttribute('data-unit').split(':');
-                        const scope = parts[0], key = parts[1];
-                        const next = uEl.textContent.trim().toLowerCase() === '%' ? 'px' : '%';
-                        uEl.textContent = next;
-                        advState[scope][key].u = next;
-                        if (scope === 'to') advApplyOrigin('transform-origin', 'to');
-                        else advApplyOrigin('perspective-origin', 'po');
+                    /* Reset value */
+                    const resetBtn = e.target.closest('[data-reset]');
+                    if (resetBtn) {
+                        const parts = resetBtn.getAttribute('data-reset').split(':');
+                        advCloseKwMenu();
+                        if (parts[0] === 'backface') {
+                            advState.backface = null;
+                            advApplyBackface();
+                        } else if (parts[0] === 'persp') {
+                            advState.persp = null;
+                            advApplyPersp();
+                        } else {
+                            const scope = parts[0], key = parts[1];
+                            advState[scope][key] = key === 'z' ? { n: 0, u: 'px' } : null;
+                            if (scope === 'to') advApplyOrigin('transform-origin', 'to');
+                            else advApplyOrigin('perspective-origin', 'po');
+                        }
+                        advPaintBtnState();
                         advPaintUI();
+                        return;
+                    }
+                    /* kwmenu 觸發 */
+                    const kwTog = e.target.closest('[data-kwtog]');
+                    if (kwTog) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        const parts = kwTog.getAttribute('data-kwtog').split(':');
+                        const menu = advTFPop.querySelector('[data-kwmenu="' + parts[0] + ':' + parts[1] + '"]');
+                        advToggleKwMenu(menu);
+                        return;
+                    }
+                    /* kwmenu 選項 */
+                    const kwItem = e.target.closest('[data-kwval]');
+                    if (kwItem) {
+                        const menu = kwItem.closest('[data-kwmenu]');
+                        const mparts = menu.getAttribute('data-kwmenu').split(':');
+                        const kw = kwItem.getAttribute('data-kwval');
+                        e.preventDefault();
+                        e.stopPropagation();
+                        advCloseKwMenu();
+                        if (mparts[0] === 'backface') {
+                            advState.backface = (kw === 'visible') ? null : kw;
+                            advApplyBackface();
+                        } else if (mparts[0] === 'persp') {
+                            advState.persp = (kw === 'none') ? null : { kw: kw };
+                            advApplyPersp();
+                        } else {
+                            const scope = mparts[0], key = mparts[1];
+                            advState[scope][key] = { kw: kw };
+                            if (scope === 'to') advApplyOrigin('transform-origin', 'to');
+                            else advApplyOrigin('perspective-origin', 'po');
+                        }
+                        advPaintBtnState();
+                        advPaintUI();
+                        return;
+                    }
+                    /* 單位切換 */
+                    const uEl = e.target.closest('button.st-advTF__unit, button[data-persp-unit]');
+                    if (uEl) {
+                        let scope, key, cur;
+                        if (uEl.hasAttribute('data-persp-unit')) {
+                            scope = 'persp'; key = 'val'; cur = advState.persp;
+                            if (!advIsNum(cur)) {
+                                advState.persp = { n: 0, u: 'px' };
+                                uEl.textContent = 'PX';
+                                advApplyPersp();
+                                advPaintBtnState(); advPaintUI();
+                                return;
+                            }
+                            const next = cur.u === 'px' ? 'rem' : 'px';
+                            advState.persp = { n: cur.n, u: next };
+                            uEl.textContent = next.toUpperCase();
+                            advApplyPersp();
+                        } else {
+                            const parts = uEl.getAttribute('data-unit').split(':');
+                            scope = parts[0]; key = parts[1]; cur = advState[scope][key];
+                            if (advIsKw(cur) || cur == null) {
+                                const defU = key === 'z' ? 'px' : '%';
+                                const defN = key === 'z' ? 0 : 50;
+                                advState[scope][key] = { n: defN, u: defU };
+                            } else {
+                                if (key === 'z') { advPaintUI(); return; }
+                                const next = cur.u === '%' ? 'px' : '%';
+                                advState[scope][key] = { n: cur.n, u: next };
+                                uEl.textContent = next.toUpperCase();
+                            }
+                            if (scope === 'to') advApplyOrigin('transform-origin', 'to');
+                            else advApplyOrigin('perspective-origin', 'po');
+                        }
+                        advPaintBtnState(); advPaintUI();
                         return;
                     }
                 });
 
+                function advHandleInput(inp) {
+                    if (inp.hasAttribute('data-persp-inp')) {
+                        let txt = String(inp.value).trim();
+                        if (!txt) { advState.persp = null; }
+                        else if (ADV_PERSPECTIVE_KW.indexOf(txt.toLowerCase()) !== -1) {
+                            advState.persp = (txt.toLowerCase() === 'none') ? null : { kw: txt.toLowerCase() };
+                        } else {
+                            let u = advIsNum(advState.persp) ? advState.persp.u : 'px';
+                            const m = /^(-?(?:\d+|\d*\.\d+))\s*(px|rem|em|vh|vw|%)?$/i.exec(txt);
+                            if (m) {
+                                u = (m[2] || u).toLowerCase();
+                                const n = parseFloat(m[1]);
+                                if (isFinite(n)) {
+                                    advState.persp = { n: n, u: u };
+                                    const uEl = advTFPop.querySelector('[data-persp-unit]');
+                                    if (uEl) uEl.textContent = u.toUpperCase();
+                                }
+                            } else {
+                                advState.persp = { kw: txt.toLowerCase() };
+                            }
+                        }
+                        advApplyPersp();
+                    } else {
+                        const parts = inp.getAttribute('data-num').split(':');
+                        const scope = parts[0], key = parts[1];
+                        let txt = String(inp.value).trim();
+                        if (!txt) {
+                            advState[scope][key] = key === 'z' ? { n: 0, u: 'px' } : null;
+                        } else if (ADV_ORIGIN_KW.indexOf(txt.toLowerCase()) !== -1) {
+                            advState[scope][key] = { kw: txt.toLowerCase() };
+                        } else {
+                            let u = advIsNum(advState[scope][key]) ? advState[scope][key].u : (key === 'z' ? 'px' : '%');
+                            const m = /^(-?(?:\d+|\d*\.\d+))\s*(px|rem|em|%|vh|vw)?$/i.exec(txt);
+                            if (m) {
+                                u = (m[2] || u).toLowerCase();
+                                const n = parseFloat(m[1]);
+                                if (isFinite(n)) advState[scope][key] = { n: n, u: u };
+                            }
+                        }
+                        const uEl = advTFPop.querySelector('[data-unit="' + scope + ':' + key + '"]');
+                        if (uEl && advIsNum(advState[scope][key])) uEl.textContent = advState[scope][key].u.toUpperCase();
+                        if (scope === 'to') advApplyOrigin('transform-origin', 'to');
+                        else advApplyOrigin('perspective-origin', 'po');
+                    }
+                    advPaintBtnState();
+                    advPaintUI();
+                }
+                advTFPop.addEventListener('input', e => {
+                    const inp = e.target.closest('[data-persp-inp]') || e.target.closest('[data-num]');
+                    if (!inp) return;
+                    advHandleInput(inp);
+                });
+                advTFPop.addEventListener('blur', e => {
+                    const inp = e.target.closest('[data-persp-inp]') || e.target.closest('[data-num]');
+                    if (!inp) return;
+                    advPaintUI();
+                }, true);
+                advTFPop.addEventListener('keydown', e => {
+                    if (e.key === 'Escape') advCloseKwMenu();
+                });
                 /* 「進階變形」按鈕：四個屬性任一個有宣告就亮重點色（與面板既有的 is-set 口徑一致） */
                 function advPaintBtnState() {
                     if (!advBtn) return;
