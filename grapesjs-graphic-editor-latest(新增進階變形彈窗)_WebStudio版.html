@@ -28480,23 +28480,23 @@
                    Translate / Scale / Rotate 為 X・Y・Z 三軸，Skew 只有 X・Y。 */
                 const AXES = {
                     translate: [
-                        { label: 'Translate X', icon: ICO.translateX, value: '0', unit: 'PX' },
-                        { label: 'Translate Y', icon: ICO.translateY, value: '0', unit: 'PX' },
-                        { label: 'Translate Z', icon: ICO.translateZ, value: '0', unit: 'PX' }
+                        { axis: 'X', label: 'Translate X', icon: ICO.translateX, value: '0', unit: 'PX' },
+                        { axis: 'Y', label: 'Translate Y', icon: ICO.translateY, value: '0', unit: 'PX' },
+                        { axis: 'Z', label: 'Translate Z', icon: ICO.translateZ, value: '0', unit: 'PX' }
                     ],
                     scale: [
-                        { label: 'Scale X', icon: ICO.scaleX, value: '100', unit: '%' },
-                        { label: 'Scale Y', icon: ICO.scaleY, value: '100', unit: '%' },
-                        { label: 'Scale Z', icon: ICO.scaleZ, value: '100', unit: '%' }
+                        { axis: 'X', label: 'Scale X', icon: ICO.scaleX, value: '100', unit: '%' },
+                        { axis: 'Y', label: 'Scale Y', icon: ICO.scaleY, value: '100', unit: '%' },
+                        { axis: 'Z', label: 'Scale Z', icon: ICO.scaleZ, value: '100', unit: '%' }
                     ],
                     rotate: [
-                        { label: 'Rotate X', icon: ICO.rotateX, value: '0', unit: 'DEG' },
-                        { label: 'Rotate Y', icon: ICO.rotateY, value: '0', unit: 'DEG' },
-                        { label: 'Rotate Z', icon: ICO.rotateZ, value: '0', unit: 'DEG' }
+                        { axis: 'X', label: 'Rotate X', icon: ICO.rotateX, value: '0', unit: 'DEG' },
+                        { axis: 'Y', label: 'Rotate Y', icon: ICO.rotateY, value: '0', unit: 'DEG' },
+                        { axis: 'Z', label: 'Rotate Z', icon: ICO.rotateZ, value: '0', unit: 'DEG' }
                     ],
                     skew: [
-                        { label: 'Skew X', icon: ICO.skewX, value: '0', unit: 'DEG' },
-                        { label: 'Skew Y', icon: ICO.skewY, value: '0', unit: 'DEG' }
+                        { axis: 'X', label: 'Skew X', icon: ICO.skewX, value: '0', unit: 'DEG' },
+                        { axis: 'Y', label: 'Skew Y', icon: ICO.skewY, value: '0', unit: 'DEG' }
                     ]
                 };
                 /* 選單順序沿用 clarify.md：Translate / Scale / Skew / Rotate */
@@ -29664,6 +29664,273 @@
                 }
                 function toggleMenu() { menuOpen ? closeMenu() : openMenu(); }
 
+                /* ---------------- 讀寫 CSS transform ---------------- */
+
+                const UNIT_MAP = { 'PX': 'px', '%': '', 'DEG': 'deg' };  /* scale 的 % 在 CSS 是倍數，單位留空 */
+                const DEFAULT_VAL = { translate: '0', scale: '100', skew: '0', rotate: '0' };
+
+                /* 解析單個 transform 函式，回傳 {key, vals} */
+                function parseTransformFn(fn, rawArgs) {
+                    const args = String(rawArgs || '').trim();
+                    const nums = [];
+                    const re = /(-?\d+\.?\d*|\.\d+)\s*(px|%|deg|em|rem|vh|vw)?/gi;
+                    let m;
+                    while ((m = re.exec(args)) !== null) {
+                        let n = parseFloat(m[1]);
+                        const u = (m[2] || '').toLowerCase();
+                        if (fn === 'scale' || fn === 'scalex' || fn === 'scaley' || fn === 'scalez' || fn === 'scale3d') {
+                            n = Math.round(n * 100);  /* CSS 倍數 → 面板 % */
+                        }
+                        nums.push(String(n));
+                    }
+                    /* 各函式對應的軸數與預設值 */
+                    const keyMap = {
+                        'translatex': ['translate', 0, 1], 'translatey': ['translate', 1, 1], 'translatez': ['translate', 2, 1],
+                        'scalex': ['scale', 0, 1], 'scaley': ['scale', 1, 1], 'scalez': ['scale', 2, 1],
+                        'rotatex': ['rotate', 0, 1], 'rotatey': ['rotate', 1, 1], 'rotatez': ['rotate', 2, 1],
+                        'skewx': ['skew', 0, 1], 'skewy': ['skew', 1, 1]
+                    };
+                    /* 3D 函式：3個參數 */
+                    const map3d = { 'translate3d': ['translate', 3], 'scale3d': ['scale', 3], 'rotate3d': ['rotate', 3] };
+                    /* 2D 簡寫：2個參數 (X,Y) */
+                    const map2d = { 'translate': ['translate', 2], 'scale': ['scale', 2], 'skew': ['skew', 2] };
+                    /* rotate() 不帶軸 → Z軸 */
+                    if (fn === 'rotate') {
+                        const vals = ['0', '0', DEFAULT_VAL.rotate];
+                        if (nums[0] != null) vals[2] = nums[0];
+                        return { key: 'rotate', vals };
+                    }
+                    if (map3d[fn]) {
+                        const [key, count] = map3d[fn];
+                        const axesCount = 3;
+                        const vals = new Array(axesCount).fill(DEFAULT_VAL[key]);
+                        for (let j = 0; j < count && j < nums.length; j++) {
+                            vals[j] = nums[j];
+                        }
+                        return { key, vals };
+                    }
+                    if (map2d[fn]) {
+                        const [key, count] = map2d[fn];
+                        const axesCount = key === 'skew' ? 2 : 3;
+                        const vals = new Array(axesCount).fill(DEFAULT_VAL[key]);
+                        for (let j = 0; j < count && j < nums.length; j++) {
+                            vals[j] = nums[j];
+                        }
+                        /* scale() 只給一個值時，同時套用 X 和 Y */
+                        if (key === 'scale' && nums.length === 1) {
+                            vals[1] = nums[0];
+                        }
+                        return { key, vals };
+                    }
+                    if (keyMap[fn]) {
+                        const [key, axisIdx, count] = keyMap[fn];
+                        const axesCount = key === 'skew' ? 2 : 3;
+                        const vals = new Array(axesCount).fill(DEFAULT_VAL[key]);
+                        if (nums[0] != null) vals[axisIdx] = nums[0];
+                        return { key, vals };
+                    }
+                    return null;
+                }
+
+                /* 從元素讀取 transform，解析成 model */
+                function readTransform() {
+                    const sel = editor.getSelected();
+                    if (!sel) return [];
+                    const st = sel.getStyle() || {};
+                    const raw = String(st['transform'] || st['-webkit-transform'] || '').trim();
+                    if (!raw || raw === 'none') return [];
+
+                    /* 逐個函式解析，避開括號巢狀 */
+                    const items = {};
+                    const order = [];
+                    let i = 0;
+                    while (i < raw.length) {
+                        /* 跳過空白 */
+                        while (i < raw.length && /\s/.test(raw[i])) i++;
+                        if (i >= raw.length) break;
+                        /* 找函式名 */
+                        let fnStart = i;
+                        while (i < raw.length && /[a-zA-Z0-9-]/.test(raw[i])) i++;
+                        const fn = raw.slice(fnStart, i).toLowerCase();
+                        if (raw[i] !== '(') { i++; continue; }
+                        i++; /* skip ( */
+                        let depth = 1, argsStart = i;
+                        while (i < raw.length && depth > 0) {
+                            if (raw[i] === '(') depth++;
+                            else if (raw[i] === ')') depth--;
+                            if (depth > 0) i++;
+                        }
+                        const args = raw.slice(argsStart, i);
+                        i++; /* skip ) */
+                        const parsed = parseTransformFn(fn, args);
+                        if (parsed) {
+                            const prev = items[parsed.key];
+                            if (!prev) {
+                                items[parsed.key] = parsed;
+                                order.push(parsed.key);
+                            } else {
+                                /* 同一 key 可能由多個單軸函式組成（rotateX + rotateY、
+                                   scaleX + scaleY、skewX + skewY），要合併而不是丟掉。 */
+                                parsed.vals.forEach((v, j) => {
+                                    if (String(v) !== String(DEFAULT_VAL[parsed.key])) {
+                                        prev.vals[j] = v;
+                                    }
+                                });
+                            }
+                        }
+                    }
+
+                    return order.map(k => items[k]);
+                }
+
+                /* 將單條 model item 編譯成 CSS transform 函式字串 */
+                function fmtItem(item) {
+                    const r = RULE_MAP[item.key];
+                    if (!r) return '';
+                    const u = UNIT_MAP[r.axes[0].unit];
+                    /* 取得各軸數值 */
+                    const nums = r.axes.map((a, i) => {
+                        let v = String(item.vals[i] == null || item.vals[i] === '' ? a.value : item.vals[i]).trim();
+                        let n = parseFloat(v);
+                        if (isNaN(n)) n = parseFloat(a.value);
+                        return { n, a };
+                    });
+
+                    const isDef = nums.map(x => Math.abs(x.n - parseFloat(x.a.value)) < 0.001);
+                    const allDef = isDef.every(Boolean);
+
+                    /* 全預設也要寫進 CSS，否則 paint() 讀回時會把這條規則清掉 */
+                    if (allDef) {
+                        if (r.key === 'translate') return 'translate(0px, 0px)';
+                        if (r.key === 'scale') return 'scale(1)';
+                        if (r.key === 'rotate') return 'rotate(0deg)';
+                        if (r.key === 'skew') return 'skew(0deg, 0deg)';
+                    }
+
+                    /* scale 特殊處理：
+                       - X=Y=預設 → 不輸出
+                       - X=Y 且 Z=預設 → scale(x)
+                       - X=Y 且 Z 非預設 → scale3d(x, x, z)
+                       - 其他 → 逐軸輸出 */
+                    if (r.key === 'scale') {
+                        const [x, y, z] = nums;
+                        const zDef = isDef[2];
+                        if (Math.abs(x.n - y.n) < 0.001) {
+                            if (zDef) {
+                                return 'scale(' + (x.n / 100) + ')';
+                            } else {
+                                return 'scale3d(' + (x.n / 100) + ',' + (y.n / 100) + ',' + (z.n / 100) + ')';
+                            }
+                        }
+                    }
+
+                    /* translate 特殊處理：
+                       - X=Y=Z=預設 → 不輸出
+                       - Z=預設 → translate(x,y) 簡寫
+                       - 其他 → 逐軸 */
+                    if (r.key === 'translate') {
+                        const [x, y, z] = nums;
+                        const zDef = isDef[2];
+                        if (zDef && !isDef[0] && !isDef[1]) {
+                            return 'translate(' + x.n + 'px,' + y.n + 'px)';
+                        }
+                        if (zDef && isDef[0] && !isDef[1]) {
+                            return 'translateY(' + y.n + 'px)';
+                        }
+                        if (zDef && !isDef[0] && isDef[1]) {
+                            return 'translateX(' + x.n + 'px)';
+                        }
+                        if (!zDef) {
+                            return 'translate3d(' + x.n + 'px,' + y.n + 'px,' + z.n + 'px)';
+                        }
+                    }
+
+                    /* rotate 特殊處理：只有 Z 軸非預設時用 rotate() 簡寫 */
+                    if (r.key === 'rotate') {
+                        const [x, y, z] = nums;
+                        if (isDef[0] && isDef[1] && !isDef[2]) {
+                            return 'rotate(' + z.n + 'deg)';
+                        }
+                    }
+
+                    /* 一般情況：逐軸輸出非預設值 */
+                    const parts = [];
+                    const AXIS_NAME = ['X', 'Y', 'Z'];
+
+                    nums.forEach(({ n, a }, i) => {
+                        if (isDef[i]) return;
+                        let cssVal = String(n);
+                        if (a.unit === '%') {
+                            cssVal = String(n / 100);
+                            if (cssVal.indexOf('.') !== -1) {
+                                cssVal = cssVal.replace(/0+$/, '').replace(/\.$/, '');
+                            }
+                        }
+                        parts.push(r.key + (AXIS_NAME[i] || '') + '(' + cssVal + UNIT_MAP[a.unit] + ')');
+                    });
+                    return parts.join(' ');
+                }
+
+                /* 將 model 編譯成完整 transform CSS 字串 */
+                function buildTransform() {
+                    /* 按照 CSS 建議順序：translate → rotate → scale → skew */
+                    const order = ['translate', 'rotate', 'scale', 'skew'];
+                    const str = order.map(k => {
+                        const item = model.find(m => m.key === k);
+                        return item ? fmtItem(item) : '';
+                    }).filter(Boolean).join(' ');
+                    return str || 'none';
+                }
+
+                /* 寫入 transform 到選中元素 */
+                function applyModel() {
+                    const sel = editor.getSelected();
+                    if (!sel) return;
+                    const st = Object.assign({}, sel.getStyle() || {});
+                    const css = buildTransform();
+                    if (css === 'none') {
+                        delete st['transform'];
+                        delete st['-webkit-transform'];
+                    } else {
+                        st['transform'] = css;
+                        st['-webkit-transform'] = css;
+                    }
+                    sel.setStyle(st);
+                }
+
+                /* 從選中元素同步 model */
+                function paint() {
+                    const sel = editor.getSelected();
+                    if (!sel) {
+                        model = [];
+                        curIdx = -1;
+                        if (popOpen) closePop();
+                        renderList();
+                        return;
+                    }
+                    const newModel = readTransform();
+                    /* 比對是否變更，避免無限迴圈；
+                       用與順序無關的簽章，避免 buildTransform 的固定順序
+                       與 model 的加入順序不同時被誤判成變更。 */
+                    const sig = list => JSON.stringify(
+                        list.map(m => ({ k: m.key, v: m.vals }))
+                            .sort((a, b) => a.k.localeCompare(b.k))
+                    );
+                    const oldStr = sig(model);
+                    const newStr = sig(newModel);
+                    if (oldStr !== newStr) {
+                        model = newModel;
+                        if (curIdx >= model.length) {
+                            curIdx = -1;
+                            if (popOpen) closePop();
+                        }
+                        renderList();
+                        if (popOpen && curIdx >= 0 && model[curIdx]) {
+                            renderPopRows(model[curIdx]);
+                        }
+                    }
+                }
+
                 /* ---------------- 規則列（只顯示） ---------------- */
                 function renderList() {
                     listEl.innerHTML = '';
@@ -29700,12 +29967,18 @@
                     model.push({ key: key, vals: r.axes.map(a => a.value) });
                     root.classList.remove('is-collapsed');
                     renderList();
+                    applyModel();
+                    /* 新增後自動打開編輯彈窗 */
+                    const idx = model.length - 1;
+                    const row = listEl.querySelector('[data-idx="' + idx + '"]');
+                    if (row) openPop(idx, row);
                 }
                 function removeRule(i) {
                     if (i < 0 || i >= model.length) return;
                     model.splice(i, 1);
                     if (popOpen) closePop();
                     else renderList();
+                    applyModel();
                 }
 
                 /* ---------------- 編輯彈窗 ---------------- */
@@ -29771,7 +30044,7 @@
                     renderList();
                 }
 
-                /* 逐軸輸入只同步列表顯示；依需求，實際 transform 功能先擱置 */
+                /* 逐軸輸入同步列表顯示並寫入 transform */
                 popRows.addEventListener('input', e => {
                     const inp = e.target.closest('[data-tf-axis]');
                     if (!inp || curIdx < 0 || !model[curIdx]) return;
@@ -29779,6 +30052,18 @@
                     model[curIdx].vals[i] = inp.value;
                     syncLabelStates();
                     renderList();
+                });
+
+                popRows.addEventListener('blur', e => {
+                    applyModel();
+                })
+
+                /* 數值輸入支援 Enter 確認 */
+                popRows.addEventListener('keydown', e => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        e.target.blur();
+                    }
                 });
 
                 /* ---------------- 事件 ---------------- */
@@ -29815,6 +30100,7 @@
                             closeMenu();
                             if (popOpen) closePop();
                             renderList();
+                            applyModel();
                             return;
                         }
                         root.classList.toggle('is-collapsed');
@@ -29872,6 +30158,15 @@
                     if (menuOpen) placeMenu();
                     if (advOpen) placeAdvPop();
                 }, true);
+
+                /* 選中元素變更 / 外部更新樣式時，同步 panel 顯示 */
+                editor.on('component:selected', paint);
+                editor.on('component:deselected', paint);
+                editor.on('component:styleUpdate', paint);
+                editor.on('style:target', paint);
+                editor.on('device:select', paint);
+                editor.on('styleable:change', paint);
+                paint();
 
                 renderList();
             })();
