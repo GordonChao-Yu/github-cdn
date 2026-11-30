@@ -6927,6 +6927,37 @@
             display: flex;
             margin-left: 2px;
         }
+        .st-tfp-xlink {
+            rotate: 90deg;
+            box-sizing: border-box;
+            min-width: 0px;
+        }
+        .st-tfp-ylink {
+            rotate: 180deg;
+            box-sizing: border-box;
+            min-width: 0px;
+        }
+
+        .st-tfp-linkDiv {
+            box-sizing: border-box;
+            display: flex;
+            min-height: 0px;
+            min-width: 0px;
+            justify-content: flex-start;
+            flex-wrap: nowrap;
+            align-items: stretch;
+            flex-direction: row;
+        }
+        .st-tfp__body {
+            box-sizing: border-box;
+            display: flex;
+            min-height: 0px;
+            min-width: 0px;
+            justify-content: flex-start;
+            flex-wrap: nowrap;
+            align-items: stretch;
+            flex-direction: row;
+        }
 
         #right-panel-body .st-tf__dd .st-ly__dd-menu {
             position: fixed;
@@ -7109,6 +7140,63 @@
             font-size: 10px;
             letter-spacing: .4px;
             text-transform: uppercase;
+            border: 0;
+            background: transparent;
+            padding: 0 2px;
+            margin-left: 2px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-family: inherit;
+            line-height: 1;
+        }
+        .st-tfp .st-tp__unit:hover:not([disabled]) {
+            background: rgba(20, 20, 40, .08);
+            color: #2f2f35;
+        }
+        .st-tfp .st-tp__unit[disabled] {
+            cursor: default;
+        }
+        /* Scale 專用：X / Y 連動開關（垂直鏈條，兩個輸入框中間右側） */
+        .st-tfp__link {
+            grid-column: 3 / 4;
+            grid-row: 1 / 3;
+            justify-self: end;
+            width: 20px;
+            height: 32px;
+            margin-right: -4px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 0;
+            background: transparent;
+            color: #8b8b95;
+            cursor: pointer;
+            border-radius: 6px;
+            transition: color .15s ease;
+        }
+        .st-tfp__link:hover {
+            color: #4a4a52;
+            background: rgba(20, 20, 40, .05);
+        }
+        .st-tfp__link.is-on {
+            color: #6d5cf6;
+        }
+        .st-tfp__link svg {
+            width: 16px;
+            height: 18px;
+            display: block;
+        }
+        /* 啟用連動時把行間距從 6px 撐開，讓鏈條視覺上對準兩個輸入框 */
+        .st-tfp__rows.has-link {
+            gap: 4px;
+        }
+        .st-tf__item--raw .st-tf__txt {
+            color: #8b8b95;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 11px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
         }
 
 
@@ -28480,23 +28568,23 @@
                    Translate / Scale / Rotate 為 X・Y・Z 三軸，Skew 只有 X・Y。 */
                 const AXES = {
                     translate: [
-                        { axis: 'X', label: 'Translate X', icon: ICO.translateX, value: '0', unit: 'PX' },
-                        { axis: 'Y', label: 'Translate Y', icon: ICO.translateY, value: '0', unit: 'PX' },
-                        { axis: 'Z', label: 'Translate Z', icon: ICO.translateZ, value: '0', unit: 'PX' }
+                        { label: 'Translate X', icon: ICO.translateX, value: '0', unit: 'PX' },
+                        { label: 'Translate Y', icon: ICO.translateY, value: '0', unit: 'PX' },
+                        { label: 'Translate Z', icon: ICO.translateZ, value: '0', unit: 'PX' }
                     ],
                     scale: [
-                        { axis: 'X', label: 'Scale X', icon: ICO.scaleX, value: '100', unit: '%' },
-                        { axis: 'Y', label: 'Scale Y', icon: ICO.scaleY, value: '100', unit: '%' },
-                        { axis: 'Z', label: 'Scale Z', icon: ICO.scaleZ, value: '100', unit: '%' }
+                        { label: 'Scale X', icon: ICO.scaleX, value: '100', unit: '%' },
+                        { label: 'Scale Y', icon: ICO.scaleY, value: '100', unit: '%' },
+                        { label: 'Scale Z', icon: ICO.scaleZ, value: '100', unit: '%' }
                     ],
                     rotate: [
-                        { axis: 'X', label: 'Rotate X', icon: ICO.rotateX, value: '0', unit: 'DEG' },
-                        { axis: 'Y', label: 'Rotate Y', icon: ICO.rotateY, value: '0', unit: 'DEG' },
-                        { axis: 'Z', label: 'Rotate Z', icon: ICO.rotateZ, value: '0', unit: 'DEG' }
+                        { label: 'Rotate X', icon: ICO.rotateX, value: '0', unit: 'DEG' },
+                        { label: 'Rotate Y', icon: ICO.rotateY, value: '0', unit: 'DEG' },
+                        { label: 'Rotate Z', icon: ICO.rotateZ, value: '0', unit: 'DEG' }
                     ],
                     skew: [
-                        { axis: 'X', label: 'Skew X', icon: ICO.skewX, value: '0', unit: 'DEG' },
-                        { axis: 'Y', label: 'Skew Y', icon: ICO.skewY, value: '0', unit: 'DEG' }
+                        { label: 'Skew X', icon: ICO.skewX, value: '0', unit: 'DEG' },
+                        { label: 'Skew Y', icon: ICO.skewY, value: '0', unit: 'DEG' }
                     ]
                 };
                 /* 選單順序沿用 clarify.md：Translate / Scale / Skew / Rotate */
@@ -28509,22 +28597,294 @@
                 const RULE_MAP = {};
                 RULES.forEach(r => { RULE_MAP[r.key] = r; });
 
-                /* 單位 → 規則列摘要用的 CSS 後綴（純顯示，不寫入 transform） */
-                const UNIT_SUFFIX = { 'PX': 'px', '%': '%', 'DEG': 'deg' };
+                /* 各規則可切換的 CSS 單位（scale 的 % 僅為 UI 語意，寫回 CSS 不帶單位，故不可切換） */
+                const UNIT_OPTS = {
+                    translate: ['px', '%', 'em', 'rem', 'vw', 'vh'],
+                    scale: ['%'],
+                    rotate: ['deg', 'rad', 'turn'],
+                    skew: ['deg', 'rad', 'turn']
+                };
+                /* 各軸的原生預設單位（小寫，供 CSS 使用） */
+                function axisUnit(key, axis) {
+                    const a = AXES[key] && AXES[key][axis];
+                    return String(a ? a.unit : 'px').toLowerCase();
+                }
+                function unitLabel(u) { return String(u || '').toUpperCase(); }
+                /* 已知 transform 函式 → 規則種類與軸對應；不在此表者視為未知函式原樣保留 */
+                function classifyFn(name) {
+                    switch (name) {
+                        case 'translate':   return { key: 'translate', mode: 'pair' };
+                        case 'translate3d': return { key: 'translate', mode: 'tri' };
+                        case 'translatex':  return { key: 'translate', axis: 0 };
+                        case 'translatey':  return { key: 'translate', axis: 1 };
+                        case 'translatez':  return { key: 'translate', axis: 2 };
+                        case 'scale':       return { key: 'scale', mode: 'pair' };
+                        case 'scale3d':     return { key: 'scale', mode: 'tri' };
+                        case 'scalex':      return { key: 'scale', axis: 0 };
+                        case 'scaley':      return { key: 'scale', axis: 1 };
+                        case 'scalez':      return { key: 'scale', axis: 2 };
+                        case 'skew':        return { key: 'skew', mode: 'pair' };
+                        case 'skewx':       return { key: 'skew', axis: 0 };
+                        case 'skewy':       return { key: 'skew', axis: 1 };
+                        case 'rotate':      return { key: 'rotate', axis: 2 };
+                        case 'rotatex':     return { key: 'rotate', axis: 0 };
+                        case 'rotatey':     return { key: 'rotate', axis: 1 };
+                        case 'rotatez':     return { key: 'rotate', axis: 2 };
+                        default:            return null;
+                    }
+                }
+                /* 依括號深度切出每個 transform 函式（支援 calc()/var() 等巢狀括號，不會被截斷） */
+                function tokenizeTransform(s) {
+                    const out = [];
+                    let i = 0;
+                    const n = s.length;
+                    while (i < n) {
+                        while (i < n && /[\s,]/.test(s.charAt(i))) i++;
+                        if (i >= n) break;
+                        const start = i;
+                        while (i < n && /[a-zA-Z0-9_-]/.test(s.charAt(i))) i++;
+                        const name = s.slice(start, i);
+                        while (i < n && /\s/.test(s.charAt(i))) i++;
+                        if (s.charAt(i) !== '(') {
+                            let t = name;
+                            while (i < n && !/\s/.test(s.charAt(i))) { t += s.charAt(i); i++; }
+                            if (t) out.push({ name: '', args: null, text: t });
+                            continue;
+                        }
+                        let depth = 0, args = '', j = i;
+                        for (; j < n; j++) {
+                            const ch = s.charAt(j);
+                            if (ch === '(') { depth++; if (depth === 1) continue; }
+                            else if (ch === ')') { depth--; if (depth === 0) break; }
+                            args += ch;
+                        }
+                        out.push({ name: name, args: args, text: name + '(' + args + ')' });
+                        i = j + 1;
+                    }
+                    return out;
+                }
+                /* 依括號深度切參數（逗號或空白分隔皆可） */
+                function splitArgs(args) {
+                    const out = [];
+                    let depth = 0, cur = '';
+                    for (let k = 0; k < args.length; k++) {
+                        const ch = args.charAt(k);
+                        if (ch === '(') depth++;
+                        else if (ch === ')') depth--;
+                        if (depth === 0 && (ch === ',' || /\s/.test(ch))) {
+                            if (cur.trim()) out.push(cur.trim());
+                            cur = '';
+                            continue;
+                        }
+                        cur += ch;
+                    }
+                    if (cur.trim()) out.push(cur.trim());
+                    return out;
+                }
+                /* 單一數值參數：連單位一起捕獲；calc()/var()/關鍵字回傳 null */
+                const TFM_ARG_RE = /^(-?(?:\d+\.?\d*|\.\d+))\s*([a-z%]*)$/i;
+                function parseArg(a) {
+                    const m = TFM_ARG_RE.exec(String(a == null ? '' : a).trim());
+                    if (!m) return null;
+                    return { num: parseFloat(m[1]), numText: m[1], unit: (m[2] || '').toLowerCase() };
+                }
                 function summaryOf(item) {
+                    if (item && item.raw != null) return String(item.raw);
                     const r = RULE_MAP[item.key];
                     if (!r) return '';
                     return r.label + ' ' + r.axes.map((a, i) => {
                         const v = String(item.vals[i] == null || item.vals[i] === '' ? a.value : item.vals[i]).trim();
-                        return v + (UNIT_SUFFIX[a.unit] || '');
+                        const u = (item.units && item.units[i]) ? item.units[i] : axisUnit(item.key, i);
+                        return v + u;
                     }).join(' ');
                 }
 
-                /* 僅供排版顯示的資料；尚未連到 CSS transform 讀寫 */
+                /* 單條規則 → transform 函數字串。
+                   · raw 項：原樣輸出（未知函式不被覆蓋）
+                   · 已知項：即使全為預設值也輸出恆等變換，讓 writeModel 真的寫進 element style，
+                     否則下一輪 paint() 從 CSS 回讀拿到空，會把剛新增的規則列覆蓋消失。
+                   · 單位沿用 item.units 記住的值，不再一律正規化成 px/deg。 */
+                function itemToFn(item) {
+                    if (item && item.raw != null) return String(item.raw);
+                    const r = RULE_MAP[item.key];
+                    if (!r) return '';
+                    const key = item.key;
+                    const isScale = (key === 'scale');
+                    const parts = r.axes.map((a, i) => {
+                        let v = String(item.vals[i] == null || item.vals[i] === '' ? a.value : item.vals[i]).trim();
+                        if (!v) v = a.value;
+                        const u = (item.units && item.units[i]) ? item.units[i] : axisUnit(key, i);
+                        if (isScale) {
+                            /* UI 百分比 → CSS 倍數（100% → 1）；scale 不帶單位 */
+                            const num = parseFloat(v);
+                            return isFinite(num) ? String(Math.round(num / 100 * 100000) / 100000) : '1';
+                        }
+                        /* 值本身已帶單位（使用者輸入 50%）就直接用，否則補上記住的單位 */
+                        const m = TFM_ARG_RE.exec(v);
+                        if (!m) return v;                    /* calc()/var() 等原樣帶出 */
+                        return m[1] + (m[2] ? m[2].toLowerCase() : u);
+                    });
+                    if (key === 'translate') return 'translate3d(' + parts.join(', ') + ')';
+                    if (key === 'scale') return 'scale3d(' + parts.join(', ') + ')';
+                    if (key === 'skew') return 'skew(' + parts.join(', ') + ')';
+                    if (key === 'rotate') {
+                        const ax = ['X', 'Y', 'Z'];
+                        const nonZero = [];
+                        parts.forEach((v, i) => {
+                            if (parseFloat(v) !== 0) nonZero.push('rotate' + ax[i] + '(' + v + ')');
+                        });
+                        /* 全零：用 Z 軸的單位輸出 rotateZ(0…) 佔位，保證回讀識別 */
+                        return nonZero.length ? nonZero.join(' ') : 'rotateZ(' + (parts[2] || '0deg') + ')';
+                    }
+                    return key + '(' + parts.join(', ') + ')';
+                }
+
+                /* 依 model 順序串出完整 transform 值（raw 與 known 交錯，順序保真） */
+                function modelToCss(list) {
+                    if (!list.length) return '';
+                    return list.map(itemToFn).filter(s => s !== '').join(' ');
+                }
+
+                function signature(list) { return JSON.stringify(list); }
+
+                /* ---------------- 讀寫 ---------------- */
+
+                /* 解析 transform 字串成「有序 token 列表」：
+                   · 已知函式聚合成 { key, vals, units }（每種規則至多一條，位置取首次出現處）
+                   · 無法識別、或參數含 calc()/var() 等無法數值化的函式，保留成 { raw: '原文' }
+                   寫回時依此順序輸出，未知函式不會被覆蓋、順序也不會被搬到末尾。 */
+                function parseTransform(str) {
+                    const s = String(str || '').trim();
+                    if (!s || s === 'none') return [];
+                    const agg = {};
+                    const rawItems = [];
+                    tokenizeTransform(s).forEach((fn, idx) => {
+                        const info = fn.name ? classifyFn(fn.name.toLowerCase()) : null;
+                        let parsed = null;
+                        if (info) {
+                            parsed = splitArgs(fn.args == null ? '' : fn.args).map(parseArg);
+                        }
+                        if (!info || !parsed || parsed.some(p => !p)) {
+                            rawItems.push({ raw: fn.text, _at: idx });
+                            return;
+                        }
+                        const key = info.key;
+                        const axes = AXES[key];
+                        if (!agg[key]) {
+                            agg[key] = {
+                                key: key,
+                                vals: axes.map(a => a.value),
+                                units: axes.map((a, i) => axisUnit(key, i)),
+                                _at: idx
+                            };
+                        }
+                        const slot = agg[key];
+                        const isScale = (key === 'scale');
+                        const put = (axisIdx, p) => {
+                            if (!p || axisIdx >= slot.vals.length) return;
+                            const num = isScale ? p.num * 100 : p.num;
+                            slot.vals[axisIdx] = String(Math.round(num * 100000) / 100000);
+                            if (!isScale && p.unit) slot.units[axisIdx] = p.unit;
+                        };
+                        if (info.mode === 'tri') {
+                            for (let k = 0; k < 3 && k < parsed.length; k++) put(k, parsed[k]);
+                        } else if (info.mode === 'pair') {
+                            put(0, parsed[0]);
+                            if (parsed.length > 1) put(1, parsed[1]);
+                        } else {
+                            put(info.axis, parsed[0]);
+                        }
+                    });
+                    const merged = Object.keys(agg).map(k => agg[k]).concat(rawItems);
+                    merged.sort((a, b) => a._at - b._at);
+                    return merged.map(m => {
+                        if (m.raw != null) return { raw: m.raw };
+                        const out = { key: m.key, vals: m.vals, units: m.units };
+                        /* 從既有 CSS 解析進來的 Scale：X 與 Y 值相等時預設開啟連動，
+                           若 X≠Y 則預設關閉，避免一開啟就強制同步覆蓋掉使用者已有的差異值。 */
+                        if (m.key === 'scale') out.xyLinked = (String(m.vals[0]) === String(m.vals[1]));
+                        return out;
+                    });
+                }
+
+                function readModel() {
+                    const sel = editor.getSelected();
+                    if (!sel) return [];
+                    const st = sel.getStyle() || {};
+                    const raw = String(st['transform'] || st['Transform'] || '').trim();
+                    return parseTransform(raw);
+                }
+
+                function writeModel(list) {
+                    const sel = editor.getSelected();
+                    if (!sel) return;
+                    const st = Object.assign({}, sel.getStyle() || {});
+                    const cssVal = modelToCss(list);
+                    delete st['Transform'];
+                    if (!cssVal) {
+                        delete st['transform'];
+                    } else {
+                        st['transform'] = cssVal;
+                    }
+                    sel.setStyle(st);
+                }
+
                 let model = [];
                 let curIdx = -1;
                 let popOpen = false;
                 let menuOpen = false;
+                let lastWritten = '';
+                let lastSelId = '';
+
+                function applyModel() {
+                    writeModel(model);
+                    lastWritten = signature(model);
+                }
+
+                function updateSectorState() {
+                    if (titleBtn) titleBtn.classList.toggle('is-set', model.length > 0);
+                }
+
+                /* ---------------- 重繪 ---------------- */
+
+                function paint() {
+                    const sel = editor.getSelected();
+                    root.classList.toggle('is-disabled', !sel);
+                    const sid = sel ? String(sel.getId ? sel.getId() : '') : '';
+                    const switched = sid !== lastSelId;   /* 這次是切換了選取的元件 */
+                    if (switched) {
+                        lastSelId = sid;
+                        if (popOpen) closePop();
+                        /* 切換元件時把殘留在彈窗／扇區內的焦點移開，
+                           否則下面的 editingInside 會誤判成「使用者正在編輯」而不回讀新元件樣式。 */
+                        const ae = document.activeElement;
+                        if (ae && (pop.contains(ae) || (advTFPop && advTFPop.contains(ae)) || root.contains(ae))) {
+                            try { ae.blur(); } catch (e) {}
+                        }
+                    }
+                    /* 保護：使用者正在互動變形面板（彈窗已開／選單開啟／剛新增完馬上開彈窗）時，
+                       不要用 CSS 回讀覆蓋本機 model，否則「+」剛新增的預設規則會因尚未寫入非預設值而被清掉；
+                       但切換元件時一律回讀新元件樣式。 */
+                    const editingInside = !switched && (popOpen
+                        || menuOpen
+                        || pop.contains(document.activeElement)
+                        || (advTFPop && advTFPop.contains(document.activeElement))
+                        || root.contains(document.activeElement));
+                    if (!editingInside) {
+                        const fresh = readModel();
+                        const sig = signature(fresh);
+                        if (sig !== lastWritten) {
+                            lastWritten = sig;
+                            model = fresh;
+                            if (curIdx >= model.length) curIdx = model.length - 1;
+                            if (popOpen && model[curIdx]) {
+                                renderPopRows(model[curIdx]);
+                            }
+                        }
+                    }
+                    renderList();
+                    updateSectorState();
+                }
 
                 function esc(s) {
                     return String(s == null ? '' : s)
@@ -28583,7 +28943,9 @@
                     '  <button type="button" class="st-tp__close" data-act="close" title="關閉">' + ICO.close + '</button>',
                     '</div>',
                     '<div class="st-tp__body">',
+                    '<div class="st-tfp__body">',
                     '  <div class="st-tfp__rows" data-tf-rows></div>',
+                    '</div>',
                     '</div>',
                 ].join('');
                 document.body.appendChild(pop);
@@ -29664,279 +30026,22 @@
                 }
                 function toggleMenu() { menuOpen ? closeMenu() : openMenu(); }
 
-                /* ---------------- 讀寫 CSS transform ---------------- */
-
-                const UNIT_MAP = { 'PX': 'px', '%': '', 'DEG': 'deg' };  /* scale 的 % 在 CSS 是倍數，單位留空 */
-                const DEFAULT_VAL = { translate: '0', scale: '100', skew: '0', rotate: '0' };
-
-                /* 解析單個 transform 函式，回傳 {key, vals} */
-                function parseTransformFn(fn, rawArgs) {
-                    const args = String(rawArgs || '').trim();
-                    const nums = [];
-                    const re = /(-?\d+\.?\d*|\.\d+)\s*(px|%|deg|em|rem|vh|vw)?/gi;
-                    let m;
-                    while ((m = re.exec(args)) !== null) {
-                        let n = parseFloat(m[1]);
-                        const u = (m[2] || '').toLowerCase();
-                        if (fn === 'scale' || fn === 'scalex' || fn === 'scaley' || fn === 'scalez' || fn === 'scale3d') {
-                            n = Math.round(n * 100);  /* CSS 倍數 → 面板 % */
-                        }
-                        nums.push(String(n));
-                    }
-                    /* 各函式對應的軸數與預設值 */
-                    const keyMap = {
-                        'translatex': ['translate', 0, 1], 'translatey': ['translate', 1, 1], 'translatez': ['translate', 2, 1],
-                        'scalex': ['scale', 0, 1], 'scaley': ['scale', 1, 1], 'scalez': ['scale', 2, 1],
-                        'rotatex': ['rotate', 0, 1], 'rotatey': ['rotate', 1, 1], 'rotatez': ['rotate', 2, 1],
-                        'skewx': ['skew', 0, 1], 'skewy': ['skew', 1, 1]
-                    };
-                    /* 3D 函式：3個參數 */
-                    const map3d = { 'translate3d': ['translate', 3], 'scale3d': ['scale', 3], 'rotate3d': ['rotate', 3] };
-                    /* 2D 簡寫：2個參數 (X,Y) */
-                    const map2d = { 'translate': ['translate', 2], 'scale': ['scale', 2], 'skew': ['skew', 2] };
-                    /* rotate() 不帶軸 → Z軸 */
-                    if (fn === 'rotate') {
-                        const vals = ['0', '0', DEFAULT_VAL.rotate];
-                        if (nums[0] != null) vals[2] = nums[0];
-                        return { key: 'rotate', vals };
-                    }
-                    if (map3d[fn]) {
-                        const [key, count] = map3d[fn];
-                        const axesCount = 3;
-                        const vals = new Array(axesCount).fill(DEFAULT_VAL[key]);
-                        for (let j = 0; j < count && j < nums.length; j++) {
-                            vals[j] = nums[j];
-                        }
-                        return { key, vals };
-                    }
-                    if (map2d[fn]) {
-                        const [key, count] = map2d[fn];
-                        const axesCount = key === 'skew' ? 2 : 3;
-                        const vals = new Array(axesCount).fill(DEFAULT_VAL[key]);
-                        for (let j = 0; j < count && j < nums.length; j++) {
-                            vals[j] = nums[j];
-                        }
-                        /* scale() 只給一個值時，同時套用 X 和 Y */
-                        if (key === 'scale' && nums.length === 1) {
-                            vals[1] = nums[0];
-                        }
-                        return { key, vals };
-                    }
-                    if (keyMap[fn]) {
-                        const [key, axisIdx, count] = keyMap[fn];
-                        const axesCount = key === 'skew' ? 2 : 3;
-                        const vals = new Array(axesCount).fill(DEFAULT_VAL[key]);
-                        if (nums[0] != null) vals[axisIdx] = nums[0];
-                        return { key, vals };
-                    }
-                    return null;
-                }
-
-                /* 從元素讀取 transform，解析成 model */
-                function readTransform() {
-                    const sel = editor.getSelected();
-                    if (!sel) return [];
-                    const st = sel.getStyle() || {};
-                    const raw = String(st['transform'] || st['-webkit-transform'] || '').trim();
-                    if (!raw || raw === 'none') return [];
-
-                    /* 逐個函式解析，避開括號巢狀 */
-                    const items = {};
-                    const order = [];
-                    let i = 0;
-                    while (i < raw.length) {
-                        /* 跳過空白 */
-                        while (i < raw.length && /\s/.test(raw[i])) i++;
-                        if (i >= raw.length) break;
-                        /* 找函式名 */
-                        let fnStart = i;
-                        while (i < raw.length && /[a-zA-Z0-9-]/.test(raw[i])) i++;
-                        const fn = raw.slice(fnStart, i).toLowerCase();
-                        if (raw[i] !== '(') { i++; continue; }
-                        i++; /* skip ( */
-                        let depth = 1, argsStart = i;
-                        while (i < raw.length && depth > 0) {
-                            if (raw[i] === '(') depth++;
-                            else if (raw[i] === ')') depth--;
-                            if (depth > 0) i++;
-                        }
-                        const args = raw.slice(argsStart, i);
-                        i++; /* skip ) */
-                        const parsed = parseTransformFn(fn, args);
-                        if (parsed) {
-                            const prev = items[parsed.key];
-                            if (!prev) {
-                                items[parsed.key] = parsed;
-                                order.push(parsed.key);
-                            } else {
-                                /* 同一 key 可能由多個單軸函式組成（rotateX + rotateY、
-                                   scaleX + scaleY、skewX + skewY），要合併而不是丟掉。 */
-                                parsed.vals.forEach((v, j) => {
-                                    if (String(v) !== String(DEFAULT_VAL[parsed.key])) {
-                                        prev.vals[j] = v;
-                                    }
-                                });
-                            }
-                        }
-                    }
-
-                    return order.map(k => items[k]);
-                }
-
-                /* 將單條 model item 編譯成 CSS transform 函式字串 */
-                function fmtItem(item) {
-                    const r = RULE_MAP[item.key];
-                    if (!r) return '';
-                    const u = UNIT_MAP[r.axes[0].unit];
-                    /* 取得各軸數值 */
-                    const nums = r.axes.map((a, i) => {
-                        let v = String(item.vals[i] == null || item.vals[i] === '' ? a.value : item.vals[i]).trim();
-                        let n = parseFloat(v);
-                        if (isNaN(n)) n = parseFloat(a.value);
-                        return { n, a };
-                    });
-
-                    const isDef = nums.map(x => Math.abs(x.n - parseFloat(x.a.value)) < 0.001);
-                    const allDef = isDef.every(Boolean);
-
-                    /* 全預設也要寫進 CSS，否則 paint() 讀回時會把這條規則清掉 */
-                    if (allDef) {
-                        if (r.key === 'translate') return 'translate(0px, 0px)';
-                        if (r.key === 'scale') return 'scale(1)';
-                        if (r.key === 'rotate') return 'rotate(0deg)';
-                        if (r.key === 'skew') return 'skew(0deg, 0deg)';
-                    }
-
-                    /* scale 特殊處理：
-                       - X=Y=預設 → 不輸出
-                       - X=Y 且 Z=預設 → scale(x)
-                       - X=Y 且 Z 非預設 → scale3d(x, x, z)
-                       - 其他 → 逐軸輸出 */
-                    if (r.key === 'scale') {
-                        const [x, y, z] = nums;
-                        const zDef = isDef[2];
-                        if (Math.abs(x.n - y.n) < 0.001) {
-                            if (zDef) {
-                                return 'scale(' + (x.n / 100) + ')';
-                            } else {
-                                return 'scale3d(' + (x.n / 100) + ',' + (y.n / 100) + ',' + (z.n / 100) + ')';
-                            }
-                        }
-                    }
-
-                    /* translate 特殊處理：
-                       - X=Y=Z=預設 → 不輸出
-                       - Z=預設 → translate(x,y) 簡寫
-                       - 其他 → 逐軸 */
-                    if (r.key === 'translate') {
-                        const [x, y, z] = nums;
-                        const zDef = isDef[2];
-                        if (zDef && !isDef[0] && !isDef[1]) {
-                            return 'translate(' + x.n + 'px,' + y.n + 'px)';
-                        }
-                        if (zDef && isDef[0] && !isDef[1]) {
-                            return 'translateY(' + y.n + 'px)';
-                        }
-                        if (zDef && !isDef[0] && isDef[1]) {
-                            return 'translateX(' + x.n + 'px)';
-                        }
-                        if (!zDef) {
-                            return 'translate3d(' + x.n + 'px,' + y.n + 'px,' + z.n + 'px)';
-                        }
-                    }
-
-                    /* rotate 特殊處理：只有 Z 軸非預設時用 rotate() 簡寫 */
-                    if (r.key === 'rotate') {
-                        const [x, y, z] = nums;
-                        if (isDef[0] && isDef[1] && !isDef[2]) {
-                            return 'rotate(' + z.n + 'deg)';
-                        }
-                    }
-
-                    /* 一般情況：逐軸輸出非預設值 */
-                    const parts = [];
-                    const AXIS_NAME = ['X', 'Y', 'Z'];
-
-                    nums.forEach(({ n, a }, i) => {
-                        if (isDef[i]) return;
-                        let cssVal = String(n);
-                        if (a.unit === '%') {
-                            cssVal = String(n / 100);
-                            if (cssVal.indexOf('.') !== -1) {
-                                cssVal = cssVal.replace(/0+$/, '').replace(/\.$/, '');
-                            }
-                        }
-                        parts.push(r.key + (AXIS_NAME[i] || '') + '(' + cssVal + UNIT_MAP[a.unit] + ')');
-                    });
-                    return parts.join(' ');
-                }
-
-                /* 將 model 編譯成完整 transform CSS 字串 */
-                function buildTransform() {
-                    /* 按照 CSS 建議順序：translate → rotate → scale → skew */
-                    const order = ['translate', 'rotate', 'scale', 'skew'];
-                    const str = order.map(k => {
-                        const item = model.find(m => m.key === k);
-                        return item ? fmtItem(item) : '';
-                    }).filter(Boolean).join(' ');
-                    return str || 'none';
-                }
-
-                /* 寫入 transform 到選中元素 */
-                function applyModel() {
-                    const sel = editor.getSelected();
-                    if (!sel) return;
-                    const st = Object.assign({}, sel.getStyle() || {});
-                    const css = buildTransform();
-                    if (css === 'none') {
-                        delete st['transform'];
-                        delete st['-webkit-transform'];
-                    } else {
-                        st['transform'] = css;
-                        st['-webkit-transform'] = css;
-                    }
-                    sel.setStyle(st);
-                }
-
-                /* 從選中元素同步 model */
-                function paint() {
-                    const sel = editor.getSelected();
-                    if (!sel) {
-                        model = [];
-                        curIdx = -1;
-                        if (popOpen) closePop();
-                        renderList();
-                        return;
-                    }
-                    const newModel = readTransform();
-                    /* 比對是否變更，避免無限迴圈；
-                       用與順序無關的簽章，避免 buildTransform 的固定順序
-                       與 model 的加入順序不同時被誤判成變更。 */
-                    const sig = list => JSON.stringify(
-                        list.map(m => ({ k: m.key, v: m.vals }))
-                            .sort((a, b) => a.k.localeCompare(b.k))
-                    );
-                    const oldStr = sig(model);
-                    const newStr = sig(newModel);
-                    if (oldStr !== newStr) {
-                        model = newModel;
-                        if (curIdx >= model.length) {
-                            curIdx = -1;
-                            if (popOpen) closePop();
-                        }
-                        renderList();
-                        if (popOpen && curIdx >= 0 && model[curIdx]) {
-                            renderPopRows(model[curIdx]);
-                        }
-                    }
-                }
-
                 /* ---------------- 規則列（只顯示） ---------------- */
                 function renderList() {
                     listEl.innerHTML = '';
                     model.forEach((item, i) => {
-                        const r = RULE_MAP[item.key];
                         const row = document.createElement('div');
+                        /* 未知函式：只讀一行，提示將原樣保留，不可點開編輯 */
+                        if (item.raw != null) {
+                            row.className = 'st-tr__item st-tf__item st-tf__item--raw';
+                            row.title = item.raw + '\n（此變形函式不在面板支援範圍，將原樣保留）';
+                            row.innerHTML =
+                                '<span class="st-tr__txt st-tf__txt">' + esc(item.raw) + '</span>' +
+                                '<button type="button" class="st-tr__del st-tf__del" data-tf-del="' + i + '" title="移除這條變形">' + ICO.trash + '</button>';
+                            listEl.appendChild(row);
+                            return;
+                        }
+                        const r = RULE_MAP[item.key];
                         row.className = 'st-tr__item st-tf__item' + (i === curIdx && popOpen ? ' is-on' : '');
                         row.setAttribute('data-idx', String(i));
                         row.setAttribute('role', 'button');
@@ -29949,14 +30054,13 @@
                         listEl.appendChild(row);
                     });
                     emptyEl.hidden = model.length > 0;
-                    /* 有規則 → Transforms 標題晶片高亮 */
-                    if (titleBtn) titleBtn.classList.toggle('is-set', model.length > 0);
                     /* 已新增的規則在選單中打勾並禁用，確保每種只能新增一次 */
                     menuEl.querySelectorAll('[data-tf-rule]').forEach(btn => {
                         const added = model.some(m => m.key === btn.getAttribute('data-tf-rule'));
                         btn.classList.toggle('is-added', added);
                         btn.setAttribute('aria-disabled', added ? 'true' : 'false');
                     });
+                    updateSectorState();
                 }
 
                 function addRule(key) {
@@ -29964,21 +30068,29 @@
                     closeMenu();
                     if (!r) return;
                     if (model.some(m => m.key === key)) return;   /* 每種規則僅能新增一次 */
-                    model.push({ key: key, vals: r.axes.map(a => a.value) });
+                    const newItem = {
+                        key: key,
+                        vals: r.axes.map(a => a.value),
+                        units: r.axes.map((a, i) => axisUnit(key, i)),
+                        _isNew: true   /* 新增後未被用戶修改過：關閉彈窗時若仍是全預設值則自動刪除（僅 Scale） */
+                    };
+                    /* Scale 預設開啟 X/Y 連動；其他規則無此開關 */
+                    if (key === 'scale') newItem.xyLinked = true;
+                    model.push(newItem);
                     root.classList.remove('is-collapsed');
-                    renderList();
                     applyModel();
+                    renderList();
                     /* 新增後自動打開編輯彈窗 */
-                    const idx = model.length - 1;
-                    const row = listEl.querySelector('[data-idx="' + idx + '"]');
-                    if (row) openPop(idx, row);
+                    const newIdx = model.length - 1;
+                    const anchor = listEl.lastElementChild;
+                    if (anchor) openPop(newIdx, anchor);
                 }
                 function removeRule(i) {
                     if (i < 0 || i >= model.length) return;
                     model.splice(i, 1);
                     if (popOpen) closePop();
-                    else renderList();
                     applyModel();
+                    if (!popOpen) renderList();
                 }
 
                 /* ---------------- 編輯彈窗 ---------------- */
@@ -29996,46 +30108,76 @@
                     pop.style.top = Math.round(top) + 'px';
                 }
 
-                /* 依目前編輯的規則產生【圖示】【軸名】【輸入框＋單位】列 */
+                /* 依目前編輯的規則產生【圖示】【軸名】【輸入框＋單位】列；
+                   單位改為可點擊切換的按鈕（沿用記住的 item.units，不再固定 PX/%/DEG）。
+                   Scale 專用：X 與 Y 之間多一個垂直鏈條連動開關。 */
+                const LINK_SVG_ON = '<svg viewBox="0 0 16 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 2.5v3M5 12.5v3"/><rect x="3" y="2.5" width="10" height="5" rx="2"/><rect x="3" y="10.5" width="10" height="5" rx="2"/></svg>';
+                const LINK_SVG_OFF = '<svg viewBox="0 0 16 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity=".6"><path d="M11 2.5v1.5M5 14v1.5"/><rect x="3" y="2.5" width="10" height="4.5" rx="2"/><rect x="3" y="11" width="10" height="4.5" rx="2"/><path d="M13 8.5 3 9.5" stroke-dasharray="1.5 1.5"/></svg>';
+                const tfpRows = document.querySelector('.st-tfp__rows');
                 function renderPopRows(item) {
                     const r = RULE_MAP[item.key];
+                    if (!r) return;
                     popTitle.textContent = r.label;
                     pop.setAttribute('aria-label', r.label);
-                    popRows.innerHTML = r.axes.map((a, i) =>
-                        '<div class="st-tfp__row">' +
-                        '  <span class="st-tfp__ico">' + a.icon + '</span>' +
-                        '  <span class="st-prop-label st-tfp__label" data-tf-label="' + i + '">' + esc(a.label) +
-                        '  <label class="st-tp__input st-tfp__input">' +
-                        '    <input type="text" inputmode="decimal" spellcheck="false" data-tf-axis="' + i + '"' +
-                        '           value="' + esc(item.vals[i]) + '" aria-label="' + esc(a.label) + '">' +
-                        '    <span class="st-tp__unit">' + esc(a.unit) + '</span>' +
-                        '  </label>' +
-                        '</div>'
-                    ).join('');
+                    const isScale = (item.key === 'scale');
+                    /* 有連動開關時 rows 容器加一個 class 調整行間距，讓鏈條視覺對齊 */
+                    popRows.classList.toggle('has-link', !!isScale);
+                    let html = r.axes.map((a, i) => {
+                        const u = (item.units && item.units[i]) ? item.units[i] : axisUnit(item.key, i);
+                        const opts = UNIT_OPTS[item.key] || [];
+                        const canSwitch = opts.length > 1;
+                        return '<div class="st-tfp__row" data-tf-row="' + i + '">' +
+                            '  <span class="st-tfp__ico">' + a.icon + '</span>' +
+                            '  <span class="st-prop-label st-tfp__label" data-tf-label="' + i + '">' + esc(a.label) +
+                            '  </span>'+
+                            '  <span class="st-tp__input st-tfp__input">' +
+                            '    <input type="text" inputmode="decimal" spellcheck="false" data-tf-axis="' + i + '"' +
+                            '           value="' + esc(item.vals[i]) + '" aria-label="' + esc(a.label) + '">' +
+                            '    <button type="button" class="st-tp__unit st-tfp__unit" data-tf-unit="' + i + '"' +
+                            (canSwitch ? ' title="切換單位"' : ' disabled') + '>' + esc(unitLabel(u)) + '</button>' +
+                            '  </span>' +
+                            '</div>';
+                    }).join('');
+                    /* Scale 在 X/Y 兩個輸入框中間右側插入連動開關 */
+                    if (isScale) {
+                        const on = item.xyLinked !== false;
+                        tfpRows.insertAdjacentHTML('afterend','<div class="st-tfp-linkDiv"><div class="st-tfp-xlink"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="12" height="12" fill="none"><path fill="currentColor" fill-rule="evenodd" d="M1.917 10.666a8.75 8.75 0 0 1 8.75-8.75h2.666a.75.75 0 0 1 0 1.5h-2.667a7.25 7.25 0 0 0-7.25 7.25v2.667a.75.75 0 0 1-1.5 0v-2.667Z" clip-rule="evenodd"></path></svg></div><button type="button" class="st-tfp__link' + (on ? ' is-on' : '') + '"' +
+                                ' data-tf-link title="' + (on ? 'Scale X / Y 連動中（點擊解除）' : 'Scale X / Y 未連動（點擊連動）') + '">' +
+                                (on ? LINK_SVG_ON : LINK_SVG_OFF) + '</button><div class="st-tfp-ylink"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="12" height="12" fill="none"><path fill="currentColor" fill-rule="evenodd" d="M1.917 10.666a8.75 8.75 0 0 1 8.75-8.75h2.666a.75.75 0 0 1 0 1.5h-2.667a7.25 7.25 0 0 0-7.25 7.25v2.667a.75.75 0 0 1-1.5 0v-2.667Z" clip-rule="evenodd"></path></svg></div></div>');
+                    }
+                    popRows.innerHTML = html;
                     syncLabelStates();
                 }
 
-                /* 該軸值不再是預設值時，軸名標籤才亮重點色 */
+                /* 該軸值或單位不再是預設值時，軸名標籤才亮重點色 */
                 function syncLabelStates() {
                     const item = model[curIdx];
-                    if (!item) return;
+                    if (!item || item.raw != null) return;
                     const r = RULE_MAP[item.key];
+                    if (!r) return;
                     popRows.querySelectorAll('[data-tf-label]').forEach(lbl => {
                         const i = parseInt(lbl.getAttribute('data-tf-label'), 10);
                         const v = String(item.vals[i] == null ? '' : item.vals[i]).trim();
-                        lbl.classList.toggle('is-set', v !== '' && v !== r.axes[i].value);
+                        const u = (item.units && item.units[i]) ? item.units[i] : '';
+                        const defU = axisUnit(item.key, i);
+                        lbl.classList.toggle('is-set', (v !== '' && v !== r.axes[i].value) || (u !== '' && u !== defU));
                     });
                 }
 
                 function openPop(idx, anchor) {
                     const item = model[idx];
-                    if (!item) return;
+                    if (!item || item.raw != null) return;   /* 未知函式不可編輯 */
                     curIdx = idx;
                     popOpen = true;
                     renderPopRows(item);
                     pop.classList.add('is-open');
                     placePop(anchor);
                     renderList();
+                    /* 自動聚焦第一個輸入框，方便直接鍵入數值；同時讓 editingInside 焦點判斷更可靠 */
+                    setTimeout(() => {
+                        const firstInp = popRows.querySelector('[data-tf-axis]');
+                        if (firstInp) firstInp.focus();
+                    }, 0);
                 }
                 function closePop() {
                     popOpen = false;
@@ -30044,26 +30186,161 @@
                     renderList();
                 }
 
-                /* 逐軸輸入同步列表顯示並寫入 transform */
+                /* Scale 專用：關閉彈窗時，若該規則仍是新增後未修改的全預設值
+                   （X=100%、Y=100%、Z=100%），自動刪除此條規則列。 */
+                function removeIfUntouchedDefaultScale() {
+                    if (curIdx < 0 || !model[curIdx]) return false;
+                    const item = model[curIdx];
+                    if (item.key !== 'scale' || !item._isNew) return false;
+                    const DEF = AXES.scale;
+                    const allDefault = DEF.every((a, i) => String(item.vals[i]).trim() === String(a.value));
+                    if (allDefault) {
+                        model.splice(curIdx, 1);
+                        applyModel();
+                        return true;
+                    }
+                    /* 只要用戶有改過任何一軸，就清除 _isNew 標記，下次不再自動刪除 */
+                    item._isNew = false;
+                    return false;
+                }
+
+                /* 關閉編輯彈窗前先呼叫：目前編輯規則若有留空的軸輸入框，回填 0 並寫回 transform CSS。
+                   對應「輸入框為空且點擊外部位置，回填 0」——點擊彈窗外時 document 的 mousedown
+                   會先於 blur 關閉彈窗（curIdx 被設為 -1），因此回填必須在關閉之前完成，
+                   否則 blur 階段的 commitAxisInput 已被 curIdx < 0 擋掉。 */
+                function backfillEmptyAxes() {
+                    if (curIdx < 0 || !model[curIdx]) return;
+                    const item = model[curIdx];
+                    if (item.raw != null) return;
+                    let changed = false;
+                    popRows.querySelectorAll('[data-tf-axis]').forEach(inp => {
+                        if (String(inp.value).trim() === '') {
+                            const i = parseInt(inp.getAttribute('data-tf-axis'), 10);
+                            item.vals[i] = '0';
+                            inp.value = '0';
+                            changed = true;
+                        }
+                    });
+                    if (changed) {
+                        applyModel();
+                        renderList();
+                    }
+                }
+
+                /* 逐軸輸入：同步列表顯示並即時寫入 transform CSS；
+                   輸入若自帶單位（如 50%）會一併記住，之後沿用。
+                   Scale 專用：xyLinked 開啟時，修改 X 會同步到 Y、修改 Y 會同步到 X。 */
+                function commitAxisInput(inp, fillEmpty) {
+                    if (!inp || curIdx < 0 || !model[curIdx]) return;
+                    const item = model[curIdx];
+                    if (item.raw != null) return;
+                    const i = parseInt(inp.getAttribute('data-tf-axis'), 10);
+                    const txt = String(inp.value).trim();
+                    const m = TFM_ARG_RE.exec(txt);
+                    let newVal, newUnit;
+                    if (txt === '') {
+                        if (fillEmpty) {
+                            item.vals[i] = '0';
+                            inp.value = '0';
+                            newVal = '0';
+                            newUnit = item.units[i];
+                        } else {
+                            item.vals[i] = '';
+                            newVal = '';
+                        }
+                    } else if (m) {
+                        item.vals[i] = m[1];
+                        if (m[2]) item.units[i] = m[2].toLowerCase();
+                        newVal = m[1];
+                        newUnit = item.units[i];
+                    } else {
+                        item.vals[i] = txt;
+                        newVal = txt;
+                    }
+                    /* Scale X/Y 連動：同步另一軸的值與單位 */
+                    if (item.key === 'scale' && item.xyLinked !== false && (i === 0 || i === 1) && newVal !== '') {
+                        const other = (i === 0) ? 1 : 0;
+                        if (String(item.vals[other]) !== String(newVal)) {
+                            item.vals[other] = newVal;
+                            if (newUnit) item.units[other] = newUnit;
+                            const otherInp = popRows.querySelector('[data-tf-axis="' + other + '"]');
+                            if (otherInp && document.activeElement !== otherInp) otherInp.value = newVal;
+                        }
+                    }
+                    /* 用戶只要改過任一軸，就不再是「全預設新增」狀態，關閉時不再自動刪除 */
+                    if (item._isNew) item._isNew = false;
+                    /* 單位若因輸入而改變，同步更新單位按鈕文字 */
+                    popRows.querySelectorAll('[data-tf-unit]').forEach(b => {
+                        const ai = parseInt(b.getAttribute('data-tf-unit'), 10);
+                        if (item.units && item.units[ai]) b.textContent = unitLabel(item.units[ai]);
+                    });
+                    syncLabelStates();
+                    applyModel();
+                    renderList();
+                }
+                /* 點單位按鈕：在候選單位間循環切換 */
+                function cycleAxisUnit(i) {
+                    const item = model[curIdx];
+                    if (!item || item.raw != null) return;
+                    const opts = UNIT_OPTS[item.key] || [];
+                    if (opts.length < 2) return;
+                    const cur = (item.units && item.units[i]) || opts[0];
+                    const next = opts[(opts.indexOf(cur) + 1) % opts.length];
+                    item.units[i] = next;
+                    syncLabelStates();
+                    applyModel();
+                    renderPopRows(item);
+                    renderList();
+                }
+                let tfInputTimer = null;
                 popRows.addEventListener('input', e => {
                     const inp = e.target.closest('[data-tf-axis]');
-                    if (!inp || curIdx < 0 || !model[curIdx]) return;
-                    const i = parseInt(inp.getAttribute('data-tf-axis'), 10);
-                    model[curIdx].vals[i] = inp.value;
-                    syncLabelStates();
-                    renderList();
+                    if (!inp) return;
+                    clearTimeout(tfInputTimer);
+                    tfInputTimer = setTimeout(() => commitAxisInput(inp), 60);
                 });
-
                 popRows.addEventListener('blur', e => {
-                    applyModel();
-                })
-
-                /* 數值輸入支援 Enter 確認 */
-                popRows.addEventListener('keydown', e => {
-                    if (e.key === 'Enter') {
+                    const inp = e.target.closest('[data-tf-axis]');
+                    if (!inp) return;
+                    clearTimeout(tfInputTimer);
+                    /* 軸輸入框失焦（含點擊彈窗內其他位置）且留空時，回填 0 */
+                    commitAxisInput(inp, true);
+                }, true);
+                popRows.addEventListener('click', e => {
+                    /* Scale X/Y 連動開關：切換後若開啟連動，以目前編輯中焦點輸入框的值為準同步另一軸 */
+                    const linkBtn = e.target.closest('[data-tf-link]');
+                    if (linkBtn && curIdx >= 0 && model[curIdx] && model[curIdx].key === 'scale') {
                         e.preventDefault();
-                        e.target.blur();
+                        e.stopPropagation();
+                        const item = model[curIdx];
+                        item.xyLinked = (item.xyLinked === false);
+                        linkBtn.classList.toggle('is-on', item.xyLinked);
+                        linkBtn.title = item.xyLinked ? 'Scale X / Y 連動中（點擊解除）' : 'Scale X / Y 未連動（點擊連動）';
+                        linkBtn.innerHTML = item.xyLinked ? LINK_SVG_ON : LINK_SVG_OFF;
+                        if (item.xyLinked) {
+                            /* 以當前焦點輸入框為準（若焦點不在 X/Y 則用 X），把另一軸同步過去 */
+                            const focused = popRows.querySelector('[data-tf-axis]:focus');
+                            const src = (focused && (focused.getAttribute('data-tf-axis') === '1')) ? 1 : 0;
+                            const dst = src === 0 ? 1 : 0;
+                            item.vals[dst] = item.vals[src];
+                            if (item.units) item.units[dst] = item.units[src];
+                            const dstInp = popRows.querySelector('[data-tf-axis="' + dst + '"]');
+                            if (dstInp) dstInp.value = item.vals[dst];
+                            popRows.querySelectorAll('[data-tf-unit]').forEach(b => {
+                                const ai = parseInt(b.getAttribute('data-tf-unit'), 10);
+                                if (item.units && item.units[ai]) b.textContent = unitLabel(item.units[ai]);
+                            });
+                            syncLabelStates();
+                            applyModel();
+                            renderList();
+                        }
+                        return;
                     }
+                    const ubtn = e.target.closest('[data-tf-unit]');
+                    if (!ubtn) return;
+                    e.preventDefault();
+                    e.stopPropagation();
+                    cycleAxisUnit(parseInt(ubtn.getAttribute('data-tf-unit'), 10));
                 });
 
                 /* ---------------- 事件 ---------------- */
@@ -30099,8 +30376,8 @@
                             model = [];
                             closeMenu();
                             if (popOpen) closePop();
-                            renderList();
                             applyModel();
+                            renderList();
                             return;
                         }
                         root.classList.toggle('is-collapsed');
@@ -30128,7 +30405,7 @@
                 });
 
                 pop.addEventListener('click', e => {
-                    if (e.target.closest('[data-act="close"]')) closePop();
+                    if (e.target.closest('[data-act="close"]')) { removeIfUntouchedDefaultScale(); closePop(); }
                 });
                 document.addEventListener('mousedown', e => {
                     if (root.contains(e.target)) return;
@@ -30137,13 +30414,20 @@
                     const inPopover = e.target.closest &&
                         e.target.closest('.popover, .st-popover, [data-pop-reset]');
                     closeMenu();
-                    if (popOpen && !pop.contains(e.target) && !inPopover) closePop();
+                    if (popOpen && !pop.contains(e.target) && !inPopover) {
+                        /* 點擊外部位置關閉彈窗前：
+                           1. Scale 若仍是新增後未修改的全預設值 → 自動刪除該規則
+                           2. 其他情況：把留空的軸輸入框回填 0 */
+                        const removedScale = removeIfUntouchedDefaultScale();
+                        if (!removedScale) backfillEmptyAxes();
+                        closePop();
+                    }
                     if (advOpen && !advTFPop.contains(e.target) && !inPopover) advClosePop();
                 });
                 document.addEventListener('keydown', e => {
                     if (e.key !== 'Escape') return;
                     if (menuOpen) closeMenu();
-                    else if (popOpen) closePop();
+                    else if (popOpen) { removeIfUntouchedDefaultScale(); closePop(); }
                     else if (advOpen) advClosePop();
                 });
                 window.addEventListener('resize', () => {
@@ -30159,16 +30443,16 @@
                     if (advOpen) placeAdvPop();
                 }, true);
 
-                /* 選中元素變更 / 外部更新樣式時，同步 panel 顯示 */
-                editor.on('component:selected', paint);
-                editor.on('component:deselected', paint);
-                editor.on('component:styleUpdate', paint);
-                editor.on('style:target', paint);
-                editor.on('device:select', paint);
-                editor.on('styleable:change', paint);
-                paint();
+                /* 選取元件改變 / 樣式被外部改動 → 重新讀值並刷新 */
+                editor.on('component:selected', () => {
+                    paint();
+                });
+                editor.on('component:styleUpdate', () => {
+                    const editingInside = pop.contains(document.activeElement) || advTFPop.contains(document.activeElement);
+                    if (!editingInside) paint();
+                });
 
-                renderList();
+                paint();
             })();
 
             /*============= Outline 扇區 ================= */
