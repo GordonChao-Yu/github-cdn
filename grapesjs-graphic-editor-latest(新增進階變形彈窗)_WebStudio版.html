@@ -19601,14 +19601,20 @@
                     $$('.st-sz__pos').forEach(btn => {
                         btn.classList.toggle('is-on', !!posKey && btn.getAttribute('data-val') === posKey);
                     });
-                    /* 同步七個欄位的屬性標籤晶片高亮：有值（數值或關鍵字）就 is-set */
+                    /* 同步七個欄位的屬性標籤晶片高亮：有值（數值或關鍵字）就 is-set；
+                       同時只要任一個欄位有值，就在 Size 扇區標題旁顯示狀態圓點 */
+                    let anySet = false;
                     SIZE_FIELD_PROPS.forEach(prop => {
                         const lbl = root.querySelector('.st-prop-label[data-sz-label="' + prop + '"]');
                         const inp = root.querySelector('input[data-prop="' + prop + '"]');
                         if (!lbl || !inp) return;
                         const v = String(inp.value || '').trim();
-                        lbl.classList.toggle('is-set', v !== '');
+                        const isSet = v !== '';
+                        lbl.classList.toggle('is-set', isSet);
+                        if (isSet) anySet = true;
                     });
+                    const title = root.querySelector('.st-ly__head-title');
+                    if (title) title.classList.toggle('is-set', anySet);
                 }
                 root.addEventListener('click', e => {
                     const tog = e.target.closest('[data-act="toggle"]');
@@ -19718,6 +19724,14 @@
                         /* 即時同步標籤晶片高亮 */
                         const lbl = inp.closest('.st-sz__field').querySelector('.st-prop-label[data-sz-label]');
                         if (lbl) lbl.classList.toggle('is-set', String(v || '').trim() !== '');
+                        /* 即時同步 Size 扇區標題圓點：檢查所有欄位是否有任一設定值 */
+                        let anySet = false;
+                        SIZE_FIELD_PROPS.forEach(p => {
+                            const otherInp = root.querySelector('input[data-prop="' + p + '"]');
+                            if (otherInp && String(otherInp.value || '').trim() !== '') anySet = true;
+                        });
+                        const szTitle = root.querySelector('.st-ly__head-title');
+                        if (szTitle) szTitle.classList.toggle('is-set', anySet);
                         /* 輸入內容不為空時隱藏選單，為空時顯示 */
                         kwMenu.style.display = v.trim() === '' ? 'block' : 'none';
                     });
