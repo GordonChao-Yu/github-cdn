@@ -11091,6 +11091,17 @@
             appearance: none;
             -webkit-font-smoothing: antialiased;
         }
+        /* Family 晶片：未設定字體 → 灰底；已設定 → 紫字 + 淡紫底 */
+        #right-panel-body .st-ly__label.st-prop-label[data-prop-key="family"].is-default {
+            background: var(--studio-hover-strong, rgba(134, 134, 158, .34));
+            color: var(--studio-text-1, #e4e4e7);
+        }
+
+        #right-panel-body .st-ly__label.st-prop-label[data-prop-key="family"].is-set {
+            background: color-mix(in srgb, var(--studio-accent, #6d5cf6) 12%, #ffffff);
+            color: var(--studio-accent, #6d5cf6);
+        }
+        
         .st-text-sentence {
             font-family: "Inter Variable", InterVariable, Inter, -apple-system, system-ui, sans-serif;
             font-weight: 500;
@@ -15081,7 +15092,9 @@
                 btn.setAttribute('type', 'button');
                 btn.classList.add('st-prop-label');
                 btn.setAttribute('data-prop-key', key);
-                if (!btn.querySelector('.st-prop-label__dot')) {
+                /* 進階變形編輯窗的標籤不使用狀態圓點，高亮改由標籤按鍵本身呈現（.is-set）。
+                   其餘扇區仍保留圓點指示，故僅對 .st-advTF 內的標籤略過。 */
+                if (!btn.closest('.st-advTF') && !btn.querySelector('.st-prop-label__dot')) {
                     const dot = document.createElement('span');
                     dot.className = 'st-prop-label__dot';
                     btn.appendChild(dot);
@@ -28593,6 +28606,20 @@
                 const ADV_ORIGIN_KW_Y = ['top', 'center', 'bottom'];
                 const ADV_KW_PCT = { left: 0, center: 50, right: 100, top: 0, bottom: 100 };                const ADV_CLOSE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
                     'stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+                
+                /* X/Y 可用百分比；Z 與 perspective 只接受長度 */
+                const ADV_UNITS_XY = ['px', '%', 'em', 'rem', 'vh', 'vw', 'svh', 'svw', 'lvh', 'lvw', 'ch'];
+                const ADV_UNITS_LEN = ['px', 'em', 'rem', 'vh', 'vw', 'svh', 'svw', 'lvh', 'lvw', 'ch'];
+
+                const ADV_XY_UNIT_RE = /^(-?(?:\d+|\d*\.\d+))\s*(px|%|em|rem|vh|vw|svh|svw|lvh|lvw|ch)?$/i;
+                const ADV_LEN_UNIT_RE = /^(-?(?:\d+|\d*\.\d+))\s*(px|em|rem|vh|vw|svh|svw|lvh|lvw|ch)?$/i;
+
+                function advNextUnit(key, curU) {
+                    const list = key === 'z' ? ADV_UNITS_LEN : ADV_UNITS_XY;
+                    const cur = String(curU || '').toLowerCase();
+                    const i = list.indexOf(cur);
+                    return list[(i >= 0 ? i + 1 : 0) % list.length];
+                }
 
                 const ADV_CSS = [
                     '.st-advTF {',
@@ -28716,17 +28743,12 @@
                     '    margin: -3px -8px;',
                     '    transition: background .15s, color .15s;',
                     '    white-space: nowrap;',
+                    '    width: fit-content',
                     '}',
                     '.st-advTF__label:hover {',
                     '    background: var(--studio-hover-soft, rgba(0,0,0,.06));',
                     '}',
-                    '.st-advTF__label.is-set { color: var(--studio-accent); }',
-                    '.st-advTF__label .st-prop-label__dot {',
-                    '    width: 5px; height: 5px; border-radius: 50%;',
-                    '    background: var(--studio-accent); opacity: 0;',
-                    '    transition: opacity .15s;',
-                    '}',
-                    '.st-advTF__label.is-set .st-prop-label__dot { opacity: 1; }',
+                    '.st-advTF__label.is-set { background: color-mix(in srgb, var(--studio-accent, #6d5cf6) 12%, #ffffff); color: var(--studio-accent, #6d5cf6); }',
                     '.st-advTF__label:focus-visible { outline: 2px solid var(--studio-accent); outline-offset: 1px; border-radius: 6px; }',
                     '/* 區段標題（Transform Origin / Perspective Origin） */',
                     '.st-advTF__sec {',
@@ -28751,12 +28773,6 @@
                     '    background: var(--studio-hover-soft, rgba(0,0,0,.06));',
                     '}',
                     '.st-advTF__sec.is-set { color: var(--studio-accent); }',
-                    '.st-advTF__sec .st-prop-label__dot {',
-                    '    width: 5px; height: 5px; border-radius: 50%;',
-                    '    background: var(--studio-accent); opacity: 0;',
-                    '    transition: opacity .15s;',
-                    '}',
-                    '.st-advTF__sec.is-set .st-prop-label__dot { opacity: 1; }',
                     '.st-advTF__sec:focus-visible { outline: 2px solid var(--studio-accent); outline-offset: 1px; border-radius: 6px; }',
                     '/* 晶片控件（比照 Size st-sz__len / Layout st-gap__len） */',
                     '.st-advTF__len {',
@@ -28993,7 +29009,7 @@
                         '  ' + (toggle
                             ? '<button type="button" class="st-advTF__len-unit st-advTF__unit" data-unit="' + scope + ':' + key + '" ' +
                               'title="切換單位">' + unit + '</button>'
-                            : '<span class="st-advTF__unit" data-unit="' + scope + ':' + key + '">' + unit + '</span>') +
+                            : '<button type="button" class="st-advTF__len-unit st-advTF__unit" data-unit="' + scope + ':' + key + '">' + unit + '</button>') +
                         (hasKw ? advKwMenuHtml(scope, key, kws) : '') +
                         '</div>' +
                         '</div>';
@@ -29051,7 +29067,8 @@
                     '    </div>',
                     '  </div>',
                     '</div>',
-                ].join('');                document.body.appendChild(advTFPop);
+                ].join('');                
+                document.body.appendChild(advTFPop);
 
                 const advBtn = root.querySelector('.st-tf-advanceTf');
                 /* ---------------- 進階變形的即時狀態 ----------------
@@ -29115,26 +29132,34 @@
                 function advApplyOrigin(prop, scope) {
                     const sel = advSel();
                     if (!sel) return;
+
                     const st = advState[scope];
                     const isTo = scope === 'to';
                     const x = st.x, y = st.y, z = isTo ? st.z : null;
-                    if (x == null && y == null && z == null) {
-                        advClearProp(sel, prop);
-                        return;
-                    }
-                    /* transform-origin / perspective-origin 是按位置解析：
-                       不能把 null 軸跳過，否則後面的值會往前補位（Y 跑到 X、Z 跑到 Y）。
-                       沒有 Z 固定寫兩個值；有 Z 才寫三個值。 */
+
                     let value;
-                    if (z == null) {
-                        if (x != null && y != null) value = advValText(x) + ' ' + advValText(y);
-                        else if (x != null) value = advValText(x);          /* Y 由 CSS 預設 center 補 */
-                        else value = '50% ' + advValText(y);                /* 只有 Y 時必須先佔 X 位 */
-                    } else {
+
+                    if (isTo) {
+                        /* X/Y/Z 全部未設定 → 不建立規則 */
+                        if (x == null && y == null && z == null) {
+                            advClearProp(sel, prop);
+                            return;
+                        }
+                        /* Z 沒編輯 → 規則固定補 0px；X/Y 缺的用 50% 佔位，避免補位錯軸 */
+                        const zText = z != null ? advValText(z) : '0px';
                         value = (x != null ? advValText(x) : '50%') + ' ' +
                                 (y != null ? advValText(y) : '50%') + ' ' +
-                                advValText(z);
+                                zText;
+                    } else {
+                        /* perspective-origin 只有 X/Y，不補 Z */
+                        if (x == null && y == null) {
+                            advClearProp(sel, prop);
+                            return;
+                        }
+                        value = (x != null ? advValText(x) : '50%') + ' ' +
+                                (y != null ? advValText(y) : '50%');
                     }
+
                     sel.addStyle({ [prop]: value });
                 }
                 function advApplyPersp() {
@@ -29241,17 +29266,21 @@
                         });
                     });
                 }
-                /* 3×3 點陣 → 設置 X/Y 關鍵字（原樣寫入 left/center/right） */
+                /* 3×3 點陣 → 設置 X/Y 百分比（不再寫 left/center/right 關鍵字） */
                 function advApplyDot(scope, i) {
                     const p = ADV_ORIGIN_9[i];
                     if (!p) return;
-                    advState[scope].x = { kw: p.xkw };
-                    advState[scope].y = { kw: p.ykw };
+
+                    advState[scope].x = { n: p.x, u: '%' };
+                    advState[scope].y = { n: p.y, u: '%' };
+
                     if (scope === 'to') advApplyOrigin('transform-origin', 'to');
                     else advApplyOrigin('perspective-origin', 'po');
+
                     advPaintBtnState();
                     advPaintUI();
-                }                /* ---------------- 彈窗定位（比照 Background layer） ---------------- */
+                }
+                /* ---------------- 彈窗定位（比照 Background layer） ---------------- */
                 function advPanelLeft() {
                     const cands = ['#right-panel-body', '.gjs-pn-views-container', '.gjs-right-panel'];
                     for (const sel of cands) {
@@ -29365,7 +29394,7 @@
                                 advPaintBtnState(); advSyncLabelSets(); advPaintUI();
                                 return;
                             }
-                            const next = cur.u === 'px' ? 'rem' : 'px';
+                            const next = advNextUnit('z', cur.u);   /* perspective 當成長度軸，不給 % */
                             advState.persp = { n: cur.n, u: next };
                             uEl.textContent = next.toUpperCase();
                             advApplyPersp();
@@ -29377,8 +29406,7 @@
                                 const defN = key === 'z' ? 0 : 50;
                                 advState[scope][key] = { n: defN, u: defU };
                             } else {
-                                if (key === 'z') { advPaintUI(); return; }
-                                const next = cur.u === '%' ? 'px' : '%';
+                                const next = advNextUnit(key, cur.u);
                                 advState[scope][key] = { n: cur.n, u: next };
                                 uEl.textContent = next.toUpperCase();
                             }
@@ -29398,7 +29426,7 @@
                             advState.persp = (txt.toLowerCase() === 'none') ? null : { kw: txt.toLowerCase() };
                         } else {
                             let u = advIsNum(advState.persp) ? advState.persp.u : 'px';
-                            const m = /^(-?(?:\d+|\d*\.\d+))\s*(px|rem|em|vh|vw|%)?$/i.exec(txt);
+                            const m = ADV_LEN_UNIT_RE.exec(txt);
                             if (m) {
                                 u = (m[2] || u).toLowerCase();
                                 const n = parseFloat(m[1]);
@@ -29407,8 +29435,6 @@
                                     const uEl = advTFPop.querySelector('[data-persp-unit]');
                                     if (uEl) uEl.textContent = u.toUpperCase();
                                 }
-                            } else {
-                                advState.persp = { kw: txt.toLowerCase() };
                             }
                         }
                         advApplyPersp();
@@ -29422,7 +29448,7 @@
                             advState[scope][key] = { kw: txt.toLowerCase() };
                         } else {
                             let u = advIsNum(advState[scope][key]) ? advState[scope][key].u : (key === 'z' ? 'px' : '%');
-                            const m = /^(-?(?:\d+|\d*\.\d+))\s*(px|rem|em|%|vh|vw)?$/i.exec(txt);
+                            const m = (key === 'z' ? ADV_LEN_UNIT_RE : ADV_XY_UNIT_RE).exec(txt);
                             if (m) {
                                 u = (m[2] || u).toLowerCase();
                                 const n = parseFloat(m[1]);
