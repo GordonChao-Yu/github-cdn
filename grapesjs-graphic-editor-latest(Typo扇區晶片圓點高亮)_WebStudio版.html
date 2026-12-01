@@ -3860,6 +3860,19 @@
             overflow: hidden;
             text-overflow: ellipsis;
         }
+        /* 進階排版浮層（.st-tyadv）標籤晶片：已設定值 → 主色文字 + 12% 主色淡底。
+           浮層開啟時掛在 document.body 底下（不在 #right-panel-body 內），
+           故需要獨立一條規則；外觀與 .st-advTF__label.is-set、面板 .st-prop-label.is-set 同一套配色。 */
+        .st-tyadv__body .st-ly__row > .st-ly__label.is-set {
+            background: color-mix(in srgb, var(--studio-accent, #6d5cf6) 12%, #ffffff);
+            color: var(--studio-accent, #6d5cf6);
+        }
+        /* 進階排版浮層的標籤晶片：元素本身沒有宣告這個屬性 → 值來自 :root 根節點
+           （全域變數）→ 灰底；面板層級的 .st-prop-label.is-default 同一組配色。 */
+        .st-tyadv__body .st-ly__row > .st-ly__label.is-default {
+            background: var(--studio-hover-strong, rgba(134, 134, 158, .34));
+            color: var(--studio-text-1, #e4e4e7);
+        }
         /* 下拉框：撐滿控制欄；高度吃 --st-tyadv-ctl（u-combobox 內部 #trigger 走 height:100%） */
         .st-tyadv__body .st-ly__row > .st-ly__select {
             justify-self: stretch;
@@ -3909,6 +3922,13 @@
         .st-tyadv__body .st-ly__row > .st-ly__btns .st-ly__btn.is-on {
             background: var(--studio-accent, #6d5efc);
             color: #ffffff;
+        }
+        /* 進階排版浮層的按鍵列：該屬性沒有宣告值 → 首鍵灰底（比照面板
+           .st-ly__btn.is-default；此處需自行掛 .st-tyadv__body 前綴，
+           否則會被上面 .st-tyadv__body ... .st-ly__btn 那條透明底蓋掉）。 */
+        .st-tyadv__body .st-ly__row > .st-ly__btns .st-ly__btn.is-default {
+            background: var(--studio-hover-strong, rgba(134, 134, 158, .34));
+            color: var(--studio-text-1, #e4e4e7);
         }
         .st-tyadv__body .st-ly__row > .st-ly__btns .st-ly__btn svg { width: 15px; height: 15px; }
 
@@ -6474,6 +6494,15 @@
         #right-panel-body .st-prop-label.is-set {
             background: color-mix(in srgb, var(--studio-accent, #6d5cf6) 12%, #ffffff);
             color: var(--studio-accent, #6d5cf6);
+        }
+        /* 屬性標籤晶片「值來自 :root 根節點（全域變數）」→ 灰底。
+           與 .is-set 同一組特異度處理：面板層級 #right-panel-body .st-ly__label（1,1,0）
+           會蓋過 (0,2,0) 的 .st-prop-label.is-default，所以要掛上 #right-panel-body（1,2,0）。
+           進階排版浮層（.st-tyadv）開啟時會移到 document.body 下，
+           那時改由 .st-tyadv__body .st-ly__row > .st-ly__label.is-default 接手，兩處配色一致。 */
+        #right-panel-body .st-prop-label.is-default {
+            background: var(--studio-hover-strong, rgba(134, 134, 158, .34));
+            color: var(--studio-text-1, #e4e4e7);
         }
         /* 圖示型晶片（Layout 的下拉觸發鈕、間距圖示）只有文字色，
            不套文字標籤的淡底，否則 24×24 圖示鈕會多出一塊色塊。 */
@@ -15262,18 +15291,18 @@
                 'font-size':         { title: 'Size',          code: 'font-size: medium;',             desc: 'Sets the size of the font. Accepts numbers (px/rem) or keywords (small/medium/large).', mdn: 'https://developer.mozilla.org/docs/Web/CSS/font-size',     init: 'medium',   defaults: [''] },
                 'line-height':       { title: 'Height',        code: 'line-height: normal;',           desc: 'Sets the height of a line box, controlling the vertical spacing between lines.',  mdn: 'https://developer.mozilla.org/docs/Web/CSS/line-height',    init: 'normal', defaults: [''] },
                 'letter-spacing':    { title: 'Spacing',       code: 'letter-spacing: normal;',        desc: 'Sets the horizontal spacing between text characters (tracking).',                 mdn: 'https://developer.mozilla.org/docs/Web/CSS/letter-spacing', init: 'normal', defaults: [''] },
-                /* === Advanced typography 進階字形 === */
-                'white-space-collaspe': { title: 'White space collapse', code: 'white-space-collapse: preserve;', desc: 'Specifies how white space inside an element is collapsed.', mdn: '', init: 'preserve', defaults: ['']},
-                'text-wrap-mode': {},
-                'text-wrap-style': {},
-                'direction': {},
-                'hyphen': {},
-                'text-overflow': {},
                 /* === Advanced transform 進階變形 === */
                 'backface-visibility': { title: 'Backface visibility', code: 'backface-visibility: visible;', desc: 'Controls whether the back face of an element is visible when rotated away from the viewer.', mdn: 'https://developer.mozilla.org/docs/Web/CSS/backface-visibility', init: 'visible', defaults: ['visible', ''], props: ['backface-visibility'] },
                 'perspective':         { title: 'Perspective',         code: 'perspective: none;',            desc: 'Sets the distance from the viewer to the z=0 plane, giving 3D-positioned elements perspective.', mdn: 'https://developer.mozilla.org/docs/Web/CSS/perspective', init: 'none', defaults: ['none', ''], props: ['perspective'] },
                 'transform-origin':    { title: 'Transform origin',    code: 'transform-origin: 50% 50% 0;',  desc: "Sets the origin for an element's transformations (pivot point for rotate / scale / skew).", mdn: 'https://developer.mozilla.org/docs/Web/CSS/transform-origin', init: '50% 50% 0', defaults: ['50% 50% 0', '50% 50%', ''], props: ['transform-origin'] },
-                'perspective-origin':  { title: 'Perspective origin',  code: 'perspective-origin: 50% 50%;',  desc: 'Sets the position at which the viewer is looking (vanishing point for perspective).', mdn: 'https://developer.mozilla.org/docs/Web/CSS/perspective-origin', init: '50% 50%', defaults: ['50% 50%', ''], props: ['perspective-origin'] }
+                'perspective-origin':  { title: 'Perspective origin',  code: 'perspective-origin: 50% 50%;',  desc: 'Sets the position at which the viewer is looking (vanishing point for perspective).', mdn: 'https://developer.mozilla.org/docs/Web/CSS/perspective-origin', init: '50% 50%', defaults: ['50% 50%', ''], props: ['perspective-origin'] },
+                /* === Advanced typography 進階排版浮層（.st-tyadv）=== */
+                'white-space-collapse': { title: 'White space collapse', code: 'white-space-collapse: collapse;', desc: 'Specifies how white space inside an element is collapsed.', mdn: 'https://developer.mozilla.org/docs/Web/CSS/white-space-collapse', init: 'preserve', defaults: [''], props: ['white-space-collapse'] },
+                'text-wrap':        { title: 'Text wrap mode',       code: 'text-wrap: wrap;',       desc: 'Controls the behavior of how the text wraps when reaching the end of a line.', mdn: 'https://developer.mozilla.org/docs/Web/CSS/text-wrap', init: 'wrap', defaults: [''], props: ['text-wrap'] },
+                'text-wrap-style':  { title: 'Text wrap style',      code: 'text-wrap-style: auto;', desc: 'Defines the style of wrapping that will be applied to text.', mdn: 'https://developer.mozilla.org/docs/Web/CSS/text-wrap-style', init: 'auto', defaults: [''], props: ['text-wrap-style'] },
+                'direction':        { title: 'Direction',            code: 'direction: ltr;',        desc: 'Sets the direction of text, either left-to-right or right-to-left.', mdn: 'https://developer.mozilla.org/docs/Web/CSS/direction', init: 'ltr', defaults: [''], props: ['direction'] },
+                'hyphens':          { title: 'Hyphens',              code: 'hyphens: manual;',       desc: 'Controls hyphenation of text in block elements.', mdn: 'https://developer.mozilla.org/docs/Web/CSS/hyphens', init: 'manual', defaults: [''], props: ['hyphens'] },
+                'text-overflow':    { title: 'Text overflow',        code: 'text-overflow: clip;',   desc: 'Specifies how overflowed content is displayed.', mdn: 'https://developer.mozilla.org/docs/Web/CSS/text-overflow', init: 'clip', defaults: [''], props: ['text-overflow'] }
             };
             function studioPropIsDefault(propKey, value) {
                 const d = STUDIO_PROP_DOC[propKey];
@@ -15324,7 +15353,7 @@
                    高亮改由標籤按鍵本身呈現（.is-set）；圓點統一改放到扇區標題
                    （.st-ly__head-title）旁邊。浮層編輯器（.st-sp-pop）掛在 body 下、
                    不在這兩個扇區內，其圓點已於模板中直接移除；其餘扇區仍保留圓點。 */
-                if (!btn.closest('.st-advTF') && !btn.hasAttribute('data-sz-label') && !btn.hasAttribute('data-ty-label') && !btn.closest('.st-sp') && !btn.closest('.st-ps') && !btn.querySelector('.st-prop-label__dot')) {
+                if (!btn.closest('.st-advTF') && !btn.closest('.st-tyadv') && !btn.hasAttribute('data-sz-label') && !btn.hasAttribute('data-ty-label') && !btn.closest('.st-sp') && !btn.closest('.st-ps') && !btn.querySelector('.st-prop-label__dot')) {
                     const dot = document.createElement('span');
                     dot.className = 'st-prop-label__dot';
                     btn.appendChild(dot);
@@ -21092,7 +21121,7 @@
                     '    </div>',
                     '  </div>',
                     '  <div class="st-ty__trio">',
-                    '    <label class="st-sz__field"><button type="button" class="st-sz__field-label st-prop-label" data-ty-label="font-size">Size</button><span class="st-sz__control st-ty__field" data-ty="size-field"><input type="text" data-ty="size-input" data-prop="font-size" placeholder="medium" spellcheck="false" aria-label="Font size" title="font-size"><button type="button" class="st-ty__unit is-dash" data-ty="size-unit" title="切換單位">-</button><div class="st-ly__dd-menu st-ly__btns st-ty__kw-menu" data-ty="size-kw-menu" data-kw-prop="font-size" style="display: none; position: absolute; top: 100%; left: 0; right: 0; margin-top: 4px; background: var(--studio-elev-1, white); border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 100; padding: 4px 0;"><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="initial"><span class="st-ly__dd-label">initial</span></button><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="inherit"><span class="st-ly__dd-label">inherit</span></button><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="large"><span class="st-ly__dd-label">large</span></button><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="larger"><span class="st-ly__dd-label">larger</span></button><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="medium"><span class="st-ly__dd-label">medium</span></button><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="small"><span class="st-ly__dd-label">small</span></button><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="smaller"><span class="st-ly__dd-label">smaller</span></button><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="unset"><span class="st-ly__dd-label">unset</span></button><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="x-large"><span class="st-ly__dd-label">x-large</span></button><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="x-small"><span class="st-ly__dd-label">x-small</span></button><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="xx-large"><span class="st-ly__dd-label">xx-large</span></button><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="xx-small"><span class="st-ly__dd-label">xx-small</span></button><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="xxx-large"><span class="st-ly__dd-label">xxx-large</span></button></div></span></label>',
+                    '    <label class="st-sz__field"><button type="button" class="st-sz__field-label st-prop-label" data-ty-label="font-size">Size</button><span class="st-sz__control st-ty__field" data-ty="size-field"><input type="text" data-ty="size-input" data-prop="font-size" placeholder="medium" spellcheck="false" aria-label="Font size" title="font-size"><button type="button" class="st-ty__unit is-dash" data-ty="size-unit" title="切換單位">-</button><div class="st-ly__dd-menu st-ly__btns st-ty__kw-menu" data-ty="size-kw-menu" data-kw-prop="font-size" style="display: none; position: absolute; top: 100%; left: 0; right: 0; margin-top: 4px; background: var(--studio-elev-1, white); border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 100; padding: 4px 0;"><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="initial"><span class="st-ly__dd-label">initial</span></button><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="inherit"><span class="st-ly__dd-label">inherit</span></button><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="large"><span class="st-ly__dd-label">large</span></button><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="larger"><span class="st-ly__dd-label">larger</span></button><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="math"><span class="st-ly__dd-label">math</span></button><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="medium"><span class="st-ly__dd-label">medium</span></button><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="small"><span class="st-ly__dd-label">small</span></button><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="smaller"><span class="st-ly__dd-label">smaller</span></button><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="unset"><span class="st-ly__dd-label">unset</span></button><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="x-large"><span class="st-ly__dd-label">x-large</span></button><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="x-small"><span class="st-ly__dd-label">x-small</span></button><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="xx-large"><span class="st-ly__dd-label">xx-large</span></button><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="xx-small"><span class="st-ly__dd-label">xx-small</span></button><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="xxx-large"><span class="st-ly__dd-label">xxx-large</span></button></div></span></label>',
                     '    <label class="st-sz__field"><button type="button" class="st-sz__field-label st-prop-label" data-ty-label="line-height">Height</button><span class="st-sz__control st-ty__field" data-ty="height-field"><input type="text" data-ty="height-input" data-prop="line-height" placeholder="normal" spellcheck="false" aria-label="Line height" title="line-height"><button type="button" class="st-ty__unit is-dash" data-ty="height-unit" title="切換單位">-</button><div class="st-ly__dd-menu st-ly__btns st-ty__kw-menu" data-ty="height-kw-menu" data-kw-prop="line-height" style="display: none; position: absolute; top: 100%; left: 0; right: 0; margin-top: 4px; background: var(--studio-elev-1, white); border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 100; padding: 4px 0;"><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="inherit"><span class="st-ly__dd-label">inherit</span></button><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="initial"><span class="st-ly__dd-label">initial</span></button><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="normal"><span class="st-ly__dd-label">normal</span></button><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="unset"><span class="st-ly__dd-label">unset</span></button></div></span></label>',
                     '    <label class="st-sz__field"><button type="button" class="st-sz__field-label st-prop-label" data-ty-label="letter-spacing">Spacing</button><span class="st-sz__control st-ty__field" data-ty="spacing-field"><input type="text" data-ty="spacing-input" data-prop="letter-spacing" placeholder="normal" spellcheck="false" aria-label="Letter spacing" title="letter-spacing"><button type="button" class="st-ty__unit is-dash" data-ty="spacing-unit" title="切換單位">-</button><div class="st-ly__dd-menu st-ly__btns st-ty__kw-menu" data-ty="spacing-kw-menu" data-kw-prop="letter-spacing" style="display: none; position: absolute; top: 100%; left: 0; right: 0; margin-top: 4px; background: var(--studio-elev-1, white); border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 100; padding: 4px 0;"><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="inherit"><span class="st-ly__dd-label">inherit</span></button><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="initial"><span class="st-ly__dd-label">initial</span></button><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="normal"><span class="st-ly__dd-label">normal</span></button><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="unset"><span class="st-ly__dd-label">unset</span></button></div></span></label>',
                     '  </div>',
@@ -21132,27 +21161,27 @@
                     '    <button type="button" class="st-tyadv__close" data-act="adv-close" title="關閉" aria-label="關閉">' + ICO.advClose + '</button>',
                     '  </div>',
                     '  <div class="st-tyadv__body">',
-                    '    <div class="st-ly__row st-ly__gtf46fr"><button type="button" class="st-ly__label st-ly__label--btn">White space collapse</button><u-combobox class="st-ly__select" data-advprop="white-space"><u-option value="">Default</u-option><u-option value="initial">initial</u-option><u-option value="inherit">inherit</u-option><u-option value="unset">unset</u-option><u-option value="collapse">collapse</u-option><u-option value="preserve">preserve</u-option><u-option value="preserve-breaks">preserve-breaks</u-option><u-option value="preserve-spaces">preserve-spaces</u-option><u-option value="break-spaces">break-spaces</u-option></u-combobox></div>',
-                    '    <div class="st-ly__row st-ly__gtf46fr"><button type="button" class="st-ly__label st-ly__label--btn">Text wrap mode</button><u-combobox class="st-ly__select" data-advprop="text-wrap"><u-option value="initial">initial</u-option><u-option value="inherit">inherit</u-option><u-option value="unset">unset</u-option><u-option value="wrap">wrap</u-option><u-option value="nowrap">nowrap</u-option><u-option value="balance">balance</u-option><u-option value="pretty">pretty</u-option><u-option value="stable">stable</u-option></u-combobox></div>',
-                    '    <div class="st-ly__row st-ly__gtf46fr"><button type="button" class="st-ly__label st-ly__label--btn">Text wrap style</button><u-combobox class="st-ly__select" data-advprop="text-wrap-style"><u-option value="initial">initial</u-option><u-option value="inherit">inherit</u-option><u-option value="unset">unset</u-option><u-option value="">auto</u-option><u-option value="balance">balance</u-option><u-option value="stable">stable</u-option><u-option value="pretty">pretty</u-option></u-combobox></div>',
+                    '    <div class="st-ly__row st-ly__gtf46fr"><div class="st-ly__label st-prop-label" data-adv-pop="white-space-collapse">White space c…</div><u-combobox class="st-ly__select" data-advprop="white-space-collapse"><u-option value="">Default</u-option><u-option value="collapse">collapse</u-option><u-option value="preserve">preserve</u-option><u-option value="preserve-breaks">preserve-breaks</u-option><u-option value="preserve-spaces">preserve-spaces</u-option><u-option value="break-spaces">break-spaces</u-option></u-combobox></div>',
+                    '    <div class="st-ly__row st-ly__gtf46fr"><div class="st-ly__label st-prop-label" data-adv-pop="text-wrap">Text wrap mode</div><u-combobox class="st-ly__select" data-advprop="text-wrap"><u-option value="">Default</u-option><u-option value="wrap">wrap</u-option><u-option value="nowrap">nowrap</u-option><u-option value="balance">balance</u-option><u-option value="pretty">pretty</u-option><u-option value="stable">stable</u-option></u-combobox></div>',
+                    '    <div class="st-ly__row st-ly__gtf46fr"><div class="st-ly__label st-prop-label" data-adv-pop="text-wrap-style">Text wrap style</div><u-combobox class="st-ly__select" data-advprop="text-wrap-style"><u-option value="">Default</u-option><u-option value="auto">auto</u-option><u-option value="avoid">avoid</u-option><u-option value="balance">balance</u-option><u-option value="stable">stable</u-option><u-option value="pretty">pretty</u-option></u-combobox></div>',
                     '    <div class="st-ly__row st-ly__gtf46fr">',
-                    '      <button type="button" class="st-ly__label st-ly__label--btn">Direction</button>',
+                    '      <div class="st-ly__label st-prop-label" data-adv-pop="direction">Direction</div>',
                     '      <div class="st-ly__btns" data-advprop="direction">',
                     '        <button type="button" class="st-ly__btn" data-val="ltr" title="Left to right" aria-label="LTR">' + ICO.dirLtr + '</button>',
                     '        <button type="button" class="st-ly__btn" data-val="rtl" title="Right to left" aria-label="RTL">' + ICO.dirRtl + '</button>',
                     '      </div>',
                     '    </div>',
                     '    <div class="st-ly__row st-ly__gtf46fr">',
-                    '      <button type="button" class="st-ly__label st-ly__label--btn">Hyphens</button>',
+                    '      <div class="st-ly__label st-prop-label" data-adv-pop="hyphens">Hyphens</div>',
                     '      <div class="st-ly__btns" data-advprop="hyphens">',
-                    '        <button type="button" class="st-ly__btn" data-val="" title="Default" aria-label="Default">' + ICO.hyphenX + '</button>',
+                    '        <button type="button" class="st-ly__btn" data-val="manual" title="Manual" aria-label="Manual hyphens">' + ICO.hyphenX + '</button>',
                     '        <button type="button" class="st-ly__btn" data-val="auto" title="auto" aria-label="Auto hyphens">' + ICO.hyphenAuto + '</button>',
                     '      </div>',
                     '    </div>',
                     '    <div class="st-ly__row st-ly__gtf46fr">',
-                    '      <button type="button" class="st-ly__label st-ly__label--btn">Text overflow</button>',
+                    '      <div class="st-ly__label st-prop-label" data-adv-pop="text-overflow">Text overflow</div>',
                     '      <div class="st-ly__btns" data-advprop="text-overflow">',
-                    '        <button type="button" class="st-ly__btn" data-val="" title="Default" aria-label="Default">' + ICO.hyphenX + '</button>',
+                    '        <button type="button" class="st-ly__btn" data-val="clip" title="clip" aria-label="Clip">' + ICO.hyphenX + '</button>',
                     '        <button type="button" class="st-ly__btn" data-val="ellipsis" title="ellipsis" aria-label="Ellipsis">' + ICO.toEllipsis + '</button>',
                     '      </div>',
                     '    </div>',
@@ -21215,7 +21244,15 @@
                         btn.setAttribute('data-ctrl', 'font-style');
                         studioBindCtrlPop(btn, 'font-style', val);
                     });
-                    /* 扇區標題 Typography Popover */
+                    /* 進階排版浮層（.st-tyadv）的屬性標籤晶片：高亮 .is-set + Popover 說明框。
+                   綁法比照 .st-advTF 進階變形浮層（標籤自帶 data-adv-pop，交給 studioBindPropPop
+                   一次掛上 .is-set 同步與 hover 說明框；圓點在此浮層內不使用）。 */
+                root.querySelectorAll('.st-tyadv [data-adv-pop]').forEach(btn => {
+                    const key = btn.getAttribute('data-adv-pop');
+                    if (key && STUDIO_PROP_DOC[key]) studioBindPropPop(btn, key);
+                });
+                try { studioSyncPropStates(); } catch (e) {}
+                /* 扇區標題 Typography Popover */
                     const titleBtn = root.querySelector('.st-tr__head .st-ly__head-title');
                     if (titleBtn && typeof studioBindSectorPop === 'function') {
                         studioBindSectorPop(titleBtn, 'typography');
@@ -21237,6 +21274,35 @@
                         if (win) return String(win.getComputedStyle(el).getPropertyValue(prop) || '');
                     } catch (e) { /* 畫布未就緒或非瀏覽器環境時忽略 */ }
                     return '';
+                }
+
+                /* 進階排版用的「元素實際生效值」。
+                   局域宣告（inline / class 規則）走 studioEffProp 就讀得到；
+                   但值寫在 CSS :root 根節點（全域變數）時，選取元素自己沒有任何宣告，
+                   studioEffProp 回傳空字串——這正是「灰底＝值來自根節點」的判斷依據。
+                   這時要讓面板顯示真正的生效值，就只能讓瀏覽器算一次 computed style：
+                   它會把 :root 的全域變數、祖先繼承、UA 預設全部層疊完，
+                   得到的正是元素現在實際長什麼樣。
+                   讀不到元素（例如畫布尚未就緒）才回退 tyRootProp。 */
+                function advComputedValue(prop) {
+                    const comp = editor.getSelected();
+                    if (!comp) return '';
+                    let v = '';
+                    try {
+                        const el = comp.getEl && comp.getEl();
+                        const win = el && el.ownerDocument && el.ownerDocument.defaultView;
+                        if (el && win) {
+                            const raw = win.getComputedStyle(el).getPropertyValue(prop);
+                            v = String(raw == null ? '' : raw).trim();
+                        }
+                    } catch (e) { /* 畫布未就緒或非瀏覽器環境時忽略 */ }
+                    if (!v) v = String(tyRootProp(prop) || '').trim();
+                    /* text-wrap 是 text-wrap-mode + text-wrap-style 的簡寫，
+                       瀏覽器算出來可能是 "nowrap balance" 這種兩段式
+                       （mode 不等於預設才會出現、style 不等於 auto 才會出現）。
+                       取第一段＝模式值就好，style 交給 Text wrap style 那列顯示。 */
+                    if (prop === 'text-wrap' && /\s/.test(v)) v = v.split(/\s+/)[0];
+                    return v;
                 }
 
                 /* ---------------- Font Family：按鍵選單浮層 ---------------- */
@@ -21279,7 +21345,7 @@
                 const colorMenu = $('[data-ty="color-menu"]');
                 const colorField = $('[data-ty="color-field"]');
                 const advBox = $('[data-adv]');
-                const ADV_PROPS = ['white-space', 'text-wrap', 'text-wrap-style', 'direction', 'hyphens', 'text-overflow'];
+                const ADV_PROPS = ['white-space-collapse', 'text-wrap', 'text-wrap-style', 'direction', 'hyphens', 'text-overflow'];
                 const PROPS = ['font-family', 'font-weight', 'color', 'font-size', 'line-height', 'letter-spacing', 'text-align', 'font-style', 'text-decoration', 'text-decoration-line', 'text-transform'].concat(ADV_PROPS);
 
                 /* ---- 颜色解析 / 命名色（与 Border 扇区同口径） ---- */
@@ -21730,26 +21796,60 @@
                         }
                     });
                     /* Adv panel 控件同步 */
-                    function advSetVal(p, v) {
-                        const sel = advBox.querySelector('[data-advprop="' + p + '"]');
-                        if (!sel) return;
-                        if (sel.matches('u-combobox') || sel.tagName === 'SELECT') {
-                            sel.value = v;
-                        } else {
-                            sel.querySelectorAll('.st-ly__btn[data-val]').forEach(b => {
-                                b.classList.toggle('is-on', b.getAttribute('data-val') === v);
+                    /* 進階排版浮層（.st-tyadv）的標籤晶片雙態：
+                       · 元素自己宣告了這個屬性（局域變數）→ 紫色 + 12% 淡色底 .is-set
+                       · 沒有宣告（值來自 :root 根節點的全域變數）→ 灰底 .is-default
+                       取值一律走 studioEffProp（inline 優先、再回退樣式規則），
+                       與 studioPropIsSet / studioSyncPropStates 同一口徑，
+                       否則晶片與下拉／按鍵會各說各話。 */
+                    const advSel = editor.getSelected();
+                    const advOwn = (p) => {
+                        if (!advSel) return '';
+                        return String(studioEffProp(advSel, p) || '').trim();
+                    };
+                    /* 下拉列（white-space-collapse／text-wrap／text-wrap-style）：
+                       值＝局域宣告優先，沒有就取「元素實際生效的值」——
+                       那是從 :root 根節點（或全域樣式規則）繼承下來的全域變數，
+                       輸入框自動填入、選單自動選中。
+                       ⚠️ 不能用 u-combobox 的 value setter：那會派發 change 事件，
+                       進而把這個值寫成元素自己的 CSS 宣告（等於把「全域變數」變成「局域變數」，
+                       晶片就永遠是紫色）。改用 _selectValue(..., {silent:true}) 只更新顯示、
+                       不派發事件，選項的勾選標記也會一併更新。 */
+                    ['white-space-collapse', 'text-wrap', 'text-wrap-style'].forEach(p => {
+                        const own = advOwn(p);
+                        const eff = own || advComputedValue(p);
+                        const ctl = advBox.querySelector('[data-advprop="' + p + '"]');
+                        if (ctl) {
+                            if (typeof ctl._selectValue === 'function') ctl._selectValue(eff, { silent: true });
+                            else ctl.value = eff;
+                        }
+                        const lbl = advBox.querySelector('[data-adv-pop="' + p + '"]');
+                        if (lbl) {
+                            lbl.classList.toggle('is-set', !!own);
+                            lbl.classList.toggle('is-default', !own);
+                        }
+                    });
+                    /* 按鍵列（direction／hyphens／text-overflow）：比照 Typo 扇區
+                       text-align／text-decoration-line／text-transform 的雙態模型 ——
+                       有宣告值 → 對應按鍵紫色 .is-on；沒有宣告值 → 首鍵灰底 .is-default。 */
+                    ['direction', 'hyphens', 'text-overflow'].forEach(p => {
+                        const own = advOwn(p);
+                        const group = advBox.querySelector('[data-advprop="' + p + '"]');
+                        if (group) {
+                            group.querySelectorAll('.st-ly__btn[data-val]').forEach((b, i) => {
+                                b.classList.remove('is-on', 'is-default');
+                                if (own) {
+                                    if (b.getAttribute('data-val') === own) b.classList.add('is-on');
+                                } else if (i === 0) {
+                                    b.classList.add('is-default');
+                                }
                             });
                         }
-                    }
-                    ADV_PROPS.forEach(p => {
-                        let v = read(p);
-                        if (p === 'white-space') v = v || '';
-                        if (p === 'text-wrap') v = v || '';
-                        if (p === 'text-wrap-style') v = v || '';
-                        if (p === 'direction') v = v || '';
-                        if (p === 'hyphens') v = v || '';
-                        if (p === 'text-overflow') v = v || '';
-                        advSetVal(p, v);
+                        const lbl = advBox.querySelector('[data-adv-pop="' + p + '"]');
+                        if (lbl) {
+                            lbl.classList.toggle('is-set', !!own);
+                            lbl.classList.toggle('is-default', !own);
+                        }
                     });
                     famPaint();
                     /* 扇區標題圓點：與 Size 扇區同口徑——
@@ -21765,7 +21865,7 @@
                             'font-size', 'line-height', 'letter-spacing',
                             'text-align', 'text-decoration', 'text-decoration-line',
                             'text-transform', 'font-style',
-                            'white-space', 'text-wrap', 'text-wrap-style',
+                            'white-space-collapse', 'text-wrap', 'text-wrap-style',
                             'direction', 'hyphens', 'text-overflow'
                         ];
                         let tyAnySet = false;
