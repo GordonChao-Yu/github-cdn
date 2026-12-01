@@ -14050,6 +14050,69 @@
             function studioEffProp(comp, prop, index) {
                 return studioRawProp(comp, prop) || studioStyleFromRules(comp, prop, index);
             }
+            /* ---------- 三態判據（計算值探針） ----------
+               供 Typo / Space / Position 等「多個獨立扇區 IIFE」共用，因此定義在本層
+               共用作用域並掛到 window；若放進單一扇區 IIFE 內，其餘扇區呼叫時會
+               ReferenceError，導致選取元素時整段面板渲染中斷。 */
+            /* 瀏覽器「原生預設值」快取（三態判斷用）。
+               三態模型需要區分「元素自己宣告的值」與「繼承／全域來的值」，
+               最省事、且能自動涵蓋 :root 全域變數、var()、var() fallback、祖先繼承
+               的判法，是拿「元素實際計算值」對比「瀏覽器原生預設值」：
+                 · 兩者不同 → 代表有某處（:root 變數／class 規則／祖先）配置了這個屬性；
+                 · 兩者相同 → 就是瀏覽器預設，沒有任何地方配置。
+               做法是在畫布 document 內建一個 style.all='initial' 的臨時 div，
+               讀一次 computed style 即為該屬性的瀏覽器原生預設值，之後快取重用。
+               如此完全不必自行解析 var() 鏈路或掃 :root 規則、維護變數名對照表。 */
+            const tyUADefaultCache = Object.create(null);
+            /* 探針測量環境：優先掛在「畫布 document」上，與 advComputedValue / tyTriState
+               讀取計算值的環境完全一致——否則畫布自帶的基礎 CSS 會讓兩邊的原生預設
+               口徑不同，導致「inherited」誤判。畫布未就緒時才回退面板 document，且不緩存結果。 */
+            function tyProbeEnv() {
+                try {
+                    const cdoc = (editor.Canvas && editor.Canvas.getDocument) ? editor.Canvas.getDocument() : null;
+                    if (cdoc && cdoc.body) return { doc: cdoc, win: cdoc.defaultView, ready: true };
+                } catch (e) { /* 畫布未就緒 */ }
+                return { doc: document, win: window, ready: false };
+            }
+            function tyUADefault(prop) {
+                if (!prop) return '';
+                /* 畫布就緒後使用快取，未就緒時即時測量不緩存，避免快取到父頁面預設值 */
+                const env = tyProbeEnv();
+                const cacheKey = env.ready ? prop : '__temp__' + prop;
+                if (env.ready && prop in tyUADefaultCache) return tyUADefaultCache[prop];
+                let v = '';
+                try {
+                    const probe = env.doc.createElement('div');
+                    /* 不用 all:initial，避免 display:inline 影響塊級文字屬性計算；
+                       顯式重置為常見塊級元素狀態，確保測量到真正 UA 預設值。 */
+                    probe.style.cssText = 'all:initial;display:block;position:absolute;visibility:hidden;';
+                    env.doc.body.appendChild(probe);
+                    v = String(env.win.getComputedStyle(probe).getPropertyValue(prop) || '').trim();
+                    probe.remove();
+                } catch (e) { /* 非瀏覽器環境時忽略 */ }
+                if (env.ready) tyUADefaultCache[prop] = v;
+                return v;
+            }
+            /* 三態判斷：'set' = 元素自身宣告；'inherited' = 繼承／全域配置；'' = 無配置。
+               own 走 studioEffProp（inline 優先、再回退命中該元素的樣式規則），
+               所以 class 規則上的宣告也算「元素自身」，不會被誤判成繼承。 */
+            function tyTriState(comp, prop) {
+                if (!comp || !prop) return '';
+                const own = String(studioEffProp(comp, prop) || '').trim();
+                if (own) return 'set';
+                let eff = '';
+                try {
+                    const el = comp.getEl && comp.getEl();
+                    const win = el && el.ownerDocument && el.ownerDocument.defaultView;
+                    if (el && win) eff = String(win.getComputedStyle(el).getPropertyValue(prop) || '').trim();
+                } catch (e) { /* 畫布未就緒時忽略 */ }
+                const ua = tyUADefault(prop);
+                if (eff && eff !== ua) return 'inherited';
+                return '';
+            }
+            window.tyTriState = tyTriState;
+            window.tyUADefault = tyUADefault;
+            /* inline 優先，讀不到再回退掃規則 */
             /* 某屬性「命中哪一層」：0 = 當前斷點的 inline／規則，數字越大越寬（越接近基準），
                -1 = 沿整條媒體鏈都讀不到。用於比較 Area 與 Manual 誰在更窄的斷點上生效。 */
             function studioPropLevel(comp, prop) {
@@ -20622,14 +20685,13 @@
                     const hSpan = root.querySelector('.val-height');
                     if (wSpan) wSpan.textContent = size ? String(size.w) : '0';
                     if (hSpan) hSpan.textContent = size ? String(size.h) : '0';
-                    /* Space 扇區標題圓點：八個 margin／padding 任一有宣告值就點亮
-                       （作法比照 Size／Typo 扇區；標籤晶片本身已不帶圓點）。
-                       用宣告值（inline 或樣式規則）判斷，不含瀏覽器 UA 預設值，
-                       避免出現「全是預設值、圓點卻恆亮」的情況。 */
+                    /* Space 扇區標題圓點：八個 margin／padding 任一「元素自身宣告」或
+                       「繼承／全域配置」就點亮（作法與 Typo 扇區一致，走計算值探針 tyTriState；
+                       標籤晶片本身已不帶圓點）。只有全部落在瀏覽器原生預設值時才熄滅。 */
                     const spHeadDot = root.querySelector('.st-ly__head-title .st-prop-label__dot');
                     if (spHeadDot) {
                         const spAnySet = !!sel && PROPS.some(function (p) {
-                            return String(studioEffProp(sel, p) || '').trim() !== '';
+                            return tyTriState(sel, p) !== '';
                         });
                         spHeadDot.classList.toggle('is-on', spAnySet);
                     }
@@ -20937,13 +20999,13 @@
                         }
                         psEditor.sync(prop);
                     });
-                    /* Position 扇區標題圓點：position／z-index／四界偏移任一有宣告值
-                       就點亮（作法比照 Size／Typo 扇區；標籤晶片本身已不帶圓點）。
-                       一律用宣告值（inline 或樣式規則）判斷，不含瀏覽器 UA 預設值。 */
+                    /* Position 扇區標題圓點：position／z-index／四界偏移任一「元素自身宣告」
+                       或「繼承／全域配置」就點亮（作法與 Typo 扇區一致，走計算值探針 tyTriState；
+                       標籤晶片本身已不帶圓點）。 */
                     const psHeadDot = root.querySelector('.st-ly__head-title .st-prop-label__dot');
                     if (psHeadDot) {
                         const psAnySet = !!sel && ['position', 'z-index', 'top', 'right', 'bottom', 'left']
-                            .some(function (p) { return String(studioEffProp(sel, p) || '').trim() !== ''; });
+                            .some(function (p) { return tyTriState(sel, p) !== ''; });
                         psHeadDot.classList.toggle('is-on', psAnySet);
                     }
                     if (!sel) psEditor.close();
@@ -21825,8 +21887,12 @@
                         }
                         const lbl = advBox.querySelector('[data-adv-pop="' + p + '"]');
                         if (lbl) {
-                            lbl.classList.toggle('is-set', !!own);
-                            lbl.classList.toggle('is-default', !own);
+                            /* 三態：元素自身宣告 → 紫 .is-set；繼承／全域配置 → 灰 .is-default；
+                               兩者皆無 → 不加 class（透明）。判據走 tyTriState 的計算值探針，
+                               與下方按鍵列、扇區圓點同口徑。 */
+                            const tri = tyTriState(advSel, p);
+                            lbl.classList.toggle('is-set', tri === 'set');
+                            lbl.classList.toggle('is-default', tri === 'inherited');
                         }
                     });
                     /* 按鍵列（direction／hyphens／text-overflow）：比照 Typo 扇區
@@ -21847,17 +21913,18 @@
                         }
                         const lbl = advBox.querySelector('[data-adv-pop="' + p + '"]');
                         if (lbl) {
-                            lbl.classList.toggle('is-set', !!own);
-                            lbl.classList.toggle('is-default', !own);
+                            /* 三態，與上方下拉列同口徑，走計算值探針 tyTriState。 */
+                            const tri = tyTriState(advSel, p);
+                            lbl.classList.toggle('is-set', tri === 'set');
+                            lbl.classList.toggle('is-default', tri === 'inherited');
                         }
                     });
                     famPaint();
-                    /* 扇區標題圓點：與 Size 扇區同口徑——
-                       只看「選中元件自身 inline 樣式」上是否宣告了任一 Typo 相關屬性，
-                       瀏覽器預設值／父級繼承／class 規則都不計；因此未經用戶手動改動時圓點恆暗。
-                       不用 .st-prop-label.is-set / .st-ly__btn.is-on 作為判據，是因為按鈕
-                       渲染用 studioEffProp 會把 UA 預設（text-align:left、color:black…）
-                       也打成 is-on，造成「底下全是預設、圓點卻恆亮」的誤判。 */
+                    /* 扇區標題圓點：與晶片同口徑（計算值探針三態）——
+                       任一 Typo 相關屬性只要「元素自身宣告」或「繼承／全域配置」就點亮，
+                       只有全部落在瀏覽器原生預設值時才熄滅。
+                       如此與進階排版浮層晶片完全同調：class 規則設了 typo 屬性時，
+                       晶片亮、圓點也亮，不再出現「晶片亮、圓點不亮」的不一致。 */
                     const tyHeadDot = root.querySelector('.st-ly__head-title .st-prop-label__dot');
                     if (tyHeadDot) {
                         const tyProps = [
@@ -21868,15 +21935,7 @@
                             'white-space-collapse', 'text-wrap', 'text-wrap-style',
                             'direction', 'hyphens', 'text-overflow'
                         ];
-                        let tyAnySet = false;
-                        if (sel) {
-                            const st = sel.getStyle() || {};
-                            tyAnySet = tyProps.some(p => {
-                                const c = p.replace(/-([a-z])/g, (_, x) => x.toUpperCase());
-                                const v = (st[p] !== undefined) ? st[p] : st[c];
-                                return String(v == null ? '' : v).trim() !== '';
-                            });
-                        }
+                        const tyAnySet = !!(sel && tyProps.some(p => tyTriState(sel, p) !== ''));
                         tyHeadDot.classList.toggle('is-on', tyAnySet);
                     }
                 }
