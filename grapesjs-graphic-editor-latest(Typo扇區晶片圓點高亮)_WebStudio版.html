@@ -6465,7 +6465,23 @@
             background: var(--studio-elev-2, #f1f1f1);
             color: var(--studio-fg-1, #1c1c1c);
         }
-        .st-prop-label.is-set { color: var(--studio-accent, #2d6cdf); }
+        /* 屬性標籤晶片已設定值 → 主色文字 + 12% 主色淡底
+           （外觀與 .st-ly__label--btn.is-set、Size 扇區欄位標籤、Family 晶片同一套）。
+           面板層級 #right-panel-body .st-ly__label 與 #right-panel-body .st-sz__field-label
+           都是 ID 選擇器（特異度 1,1,0），會蓋過原本的 .st-prop-label.is-set（0,2,0）
+           → 明明掛上了 .is-set，高亮顏色卻完全看不到（被屏蔽）。
+           這裡掛上 #right-panel-body 拉高特異度（1,2,0）才贏得過那兩條規則。 */
+        #right-panel-body .st-prop-label.is-set {
+            background: color-mix(in srgb, var(--studio-accent, #6d5cf6) 12%, #ffffff);
+            color: var(--studio-accent, #6d5cf6);
+        }
+        /* 圖示型晶片（Layout 的下拉觸發鈕、間距圖示）只有文字色，
+           不套文字標籤的淡底，否則 24×24 圖示鈕會多出一塊色塊。 */
+        #right-panel-body .st-ly__dd-btn.st-prop-label.is-set,
+        #right-panel-body .st-ly__gapico.st-prop-label.is-set {
+            background: transparent;
+            color: var(--studio-accent, #6d5cf6);
+        }
         .st-prop-label .st-prop-label__dot {
             width: 5px; height: 5px; border-radius: 50%;
             background: var(--studio-accent, #2d6cdf); opacity: 0;
@@ -6486,6 +6502,25 @@
             vertical-align: middle;
         }
         .st-sz .st-ly__head-title .st-prop-label__dot.is-on { opacity: 1; }
+        /* Typography 扇區標題旁的狀態圓點（作法比照 Size 扇區 .st-sz）：
+           扇區內任一屬性標籤 .st-prop-label.is-set 或控件按鈕 .st-ly__btn.is-on 時點亮；
+           標題本身不加 .is-set 類名，只保留圓點高亮，不出現文字顏色與淡色底。 */
+        .st-ty .st-ly__head-title .st-prop-label__dot {
+            width: 5px; height: 5px; border-radius: 50%;
+            background: var(--studio-accent, #2d6cdf);
+            opacity: 0;
+            transition: opacity .15s;
+            display: inline-block;
+            margin-left: 4px;
+            vertical-align: middle;
+        }
+        .st-ty .st-ly__head-title .st-prop-label__dot.is-on { opacity: 1; }
+        /* Typography 扇區標題：扇區通用同步若仍給標題掛上 .is-set，
+           在本扇區內也還原成透明底與一般文字色，只留圓點高亮（比照 Size 扇區）。 */
+        .st-ly.st-ty .st-ly__head-title.is-set {
+            background: transparent;
+            color: var(--studio-text-1);
+        }
         /* Size 扇區：七個欄位標籤晶片已設定值時的高亮（圓點移除後改由標籤本身呈現）。
            樣式與配色沿用原檔既有寫法 —— #right-panel-body .st-ly__label--btn.is-set /
            .st-advTF__label.is-set / .st-tr__head > .st-ly__head-title.is-set，
@@ -14131,6 +14166,29 @@
                 if (!sel) return '';
                 return studioEffProp(sel, prop);
             }
+            /* ===== 關鍵字選單（.st-ly__dd-menu）的 ✓ 勾選標記 =====
+               Layout 的 Gap、Size 扇區、Typography 扇區的關鍵字選單都是 .st-ly__dd-menu。
+               選了某個關鍵字後，該項目要留下 ✓，使用者重新打開選單時
+               看得出目前套用的是哪一個關鍵字。
+               選單容器以 data-kw-prop 標示自己對應的 CSS 屬性；
+               勾選標記一律依「目前套用的 CSS 值」重算，不是依輸入框的暫存文字 ——
+               輸入框被清空時（選單正是這個時候打開的）值已經讀不到，
+               用暫存文字會讓 ✓ 永遠消失。 */
+            function studioSetKwMenuMark(prop, value) {
+                if (!prop) return;
+                const v = String(value == null ? '' : value).trim().toLowerCase();
+                document.querySelectorAll('.st-ly__dd-menu[data-kw-prop="' + prop + '"]').forEach(menu => {
+                    menu.querySelectorAll('.st-ly__btn[data-kw]').forEach(item => {
+                        item.classList.toggle('is-on', v !== '' && item.getAttribute('data-kw') === v);
+                    });
+                });
+            }
+            /* 依「目前套用的 CSS 值」重算勾選標記（Reset value 清掉規則後呼叫 → ✓ 一併消失） */
+            function studioSyncKwMenuMark(prop) {
+                const sel = editor.getSelected();
+                const v = sel ? String(studioEffProp(sel, prop) || '').trim().toLowerCase() : '';
+                studioSetKwMenuMark(prop, v);
+            }
             /* 通用寫入：空值 = 移除該屬性（回到 CSS initial value） */
             function studioClearProps(props) {
                 const sel = editor.getSelected();
@@ -14142,6 +14200,10 @@
                     delete st[p.replace(/-([a-z])/g, (_, c) => c.toUpperCase())];
                 });
                 sel.setStyle(st);
+                /* Reset value 一鍵兩用：除了清除 CSS 規則，也讓對應關鍵字選單的
+                   ✓ 勾選標記一併消失。這裡重新讀一次目前套用的值再標記 ——
+                   值若來自 class 樣式規則則仍然生效，✓ 就該留著。 */
+                (props || []).forEach(p => { if (p) studioSyncKwMenuMark(p); });
             }
             /* ===== Grid child：grid-area 簡寫解析 ===== */
             /* 從父層 grid-template-areas 取出所有具名區域名稱 */
@@ -15176,9 +15238,9 @@
                 'grid-auto-flow':    { title: 'Grid auto flow', code: 'grid-auto-flow: row;',     desc: 'How auto-placed items flow through the grid (rows or columns).',     mdn: 'https://developer.mozilla.org/docs/Web/CSS/grid-auto-flow', init: 'row', defaults: ['row', ''] },
                 'row-gap':           { title: 'Row gap',       code: 'row-gap: 0;',               desc: 'Gutter between rows of a flex or grid container.',                    mdn: 'https://developer.mozilla.org/docs/Web/CSS/row-gap', init: '0', defaults: ['0', '0px', ''], props: ['gap', 'row-gap', 'column-gap'] },
                 'column-gap':        { title: 'Column gap',    code: 'column-gap: 0;',            desc: 'Gutter between columns of a flex or grid container.',                 mdn: 'https://developer.mozilla.org/docs/Web/CSS/column-gap', init: '0', defaults: ['0', '0px', ''], props: ['gap', 'row-gap', 'column-gap'] },
-                'family':            { title: 'Family',        code: 'font-family: Arial, "Helvetica Neue", Helvetica, sans-serif;', desc: 'Sets the font family used to render the text. Defaults to Arial.',  mdn: 'https://developer.mozilla.org/docs/Web/CSS/font-family',    init: 'Arial',       defaults: ['Arial', 'Arial, "Helvetica Neue", Helvetica, sans-serif', ''], props: ['font-family'] },
+                'family':            { title: 'Family',        code: 'font-family: Arial, "Helvetica Neue", Helvetica, sans-serif;', desc: 'Sets the font family used to render the text. Defaults to Arial.',  mdn: 'https://developer.mozilla.org/docs/Web/CSS/font-family',    init: 'Arial',       defaults: [''], props: ['font-family'] },
                 'weight':            { title: 'Weight',        code: 'font-weight: normal;',           desc: 'Sets the boldness (weight) of the font.',                                        mdn: 'https://developer.mozilla.org/docs/Web/CSS/font-weight',    init: 'normal', defaults: ['normal', '400', ''], props: ['font-weight'] },
-                'color':             { title: 'Color',         code: 'color: currentcolor;',           desc: 'Sets the colour of the text and its decorations.',                               mdn: 'https://developer.mozilla.org/docs/Web/CSS/color',          init: 'currentcolor', defaults: ['currentcolor', ''], props: ['color'] },
+                'color':             { title: 'Color',         code: 'color: currentcolor;',           desc: 'Sets the colour of the text and its decorations.',                               mdn: 'https://developer.mozilla.org/docs/Web/CSS/color',          init: 'currentcolor', defaults: [''], props: ['color'] },
                 'font-size':         { title: 'Size',          code: 'font-size: medium;',             desc: 'Sets the size of the font. Accepts numbers (px/rem) or keywords (small/medium/large).', mdn: 'https://developer.mozilla.org/docs/Web/CSS/font-size',     init: 'medium',   defaults: [''] },
                 'line-height':       { title: 'Height',        code: 'line-height: normal;',           desc: 'Sets the height of a line box, controlling the vertical spacing between lines.',  mdn: 'https://developer.mozilla.org/docs/Web/CSS/line-height',    init: 'normal', defaults: [''] },
                 'letter-spacing':    { title: 'Spacing',       code: 'letter-spacing: normal;',        desc: 'Sets the horizontal spacing between text characters (tracking).',                 mdn: 'https://developer.mozilla.org/docs/Web/CSS/letter-spacing', init: 'normal', defaults: [''] },
@@ -15234,7 +15296,7 @@
                 /* 進階變形編輯窗（.st-advTF）與 Size 扇區的七個欄位標籤（data-sz-label）
                    都不使用狀態圓點，高亮改由標籤按鍵本身呈現（.is-set）；Size 的圓點改放到
                    扇區標題（.st-ly__head-title）旁邊。其餘扇區仍保留圓點指示，故一併略過。 */
-                if (!btn.closest('.st-advTF') && !btn.hasAttribute('data-sz-label') && !btn.querySelector('.st-prop-label__dot')) {
+                if (!btn.closest('.st-advTF') && !btn.hasAttribute('data-sz-label') && !btn.hasAttribute('data-ty-label') && !btn.querySelector('.st-prop-label__dot')) {
                     const dot = document.createElement('span');
                     dot.className = 'st-prop-label__dot';
                     btn.appendChild(dot);
@@ -15788,7 +15850,7 @@
                     '      <span class="st-sz__control st-gap__field" data-gap-field="row" style="position: relative;">',
                     '        <input data-prop="row-gap" inputmode="decimal" placeholder="0" spellcheck="false">',
                     '        <button type="button" class="st-gap__unit" data-gap-unit="row" title="切換單位">PX</button>',
-                    '        <div class="st-ly__dd-menu st-ly__btns st-gap__kw-menu" data-gap-kw="row" style="display: none; position: absolute; top: 100%; left: 0; right: 0; margin-top: 4px; background: var(--studio-elev-1, white); border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 100; padding: 4px 0;">',
+                    '        <div class="st-ly__dd-menu st-ly__btns st-gap__kw-menu" data-gap-kw="row" data-kw-prop="row-gap" style="display: none; position: absolute; top: 100%; left: 0; right: 0; margin-top: 4px; background: var(--studio-elev-1, white); border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 100; padding: 4px 0;">',
                     '          <div class="st-ly__dd-list">',
                     '            <button type="button" class="st-ly__btn st-gap__kw-item" data-kw="inherit"><span class="st-ly__dd-label">inherit</span></button>',
                     '            <button type="button" class="st-ly__btn st-gap__kw-item" data-kw="initial"><span class="st-ly__dd-label">initial</span></button>',
@@ -15802,7 +15864,7 @@
                     '      <span class="st-sz__control st-gap__field" data-gap-field="col" style="position: relative;">',
                     '        <input data-prop="column-gap" inputmode="decimal" placeholder="0" spellcheck="false">',
                     '        <button type="button" class="st-gap__unit" data-gap-unit="col" title="切換單位">PX</button>',
-                    '        <div class="st-ly__dd-menu st-ly__btns st-gap__kw-menu" data-gap-kw="col" style="display: none; position: absolute; top: 100%; left: 0; right: 0; margin-top: 4px; background: var(--studio-elev-1, white); border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 100; padding: 4px 0;">',
+                    '        <div class="st-ly__dd-menu st-ly__btns st-gap__kw-menu" data-gap-kw="col" data-kw-prop="column-gap" style="display: none; position: absolute; top: 100%; left: 0; right: 0; margin-top: 4px; background: var(--studio-elev-1, white); border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 100; padding: 4px 0;">',
                     '          <div class="st-ly__dd-list">',
                     '            <button type="button" class="st-ly__btn st-gap__kw-item" data-kw="inherit"><span class="st-ly__dd-label">inherit</span></button>',
                     '            <button type="button" class="st-ly__btn st-gap__kw-item" data-kw="initial"><span class="st-ly__dd-label">initial</span></button>',
@@ -16253,17 +16315,8 @@
                     return '';
                 }
                 function fmtGapNum(n) { return String(Math.round(n * 1000) / 1000); }
-                /* 標記／取消標記gap關鍵字選單 */
-                function markGapKw(items, value, state) {
-                    const v = String(value == null ? '' : value).trim().toLowerCase();
-                    const isKw = (v !== '' && items.some(it => it.getAttribute('data-kw') === v));
-                    items.forEach(item => {
-                        const kw = item.getAttribute('data-kw');
-                        const on = isKw && kw === v;
-                        item.classList.toggle('is-on', on);
-                    });
-                    return isKw ? v : '';
-                }
+                /* 關鍵字選單的 ✓ 勾選標記：依「目前套用的 CSS 值」重算（共用層 studioSetKwMenuMark），
+                   不用輸入框的暫存文字 —— 選單是在輸入框被清空時打開的，用暫存文字會讓 ✓ 永遠消失。 */
                 /* 記憶gap上次輸入值 */
                 function rememberGapValue(state, rawVal, inputType) {
                     if (/^delete/i.test(String(inputType || ''))) return;
@@ -17454,8 +17507,10 @@
                     }
                     updateGapUnitBtn(gapRowUnitBtn, gapRowUnit, gapRowInp.value);
                     updateGapUnitBtn(gapColUnitBtn, gapColUnit, gapColInp.value);
-                    markGapKw(gapRowKwItems, gapRowInp.value, gapKwState.row);
-                    markGapKw(gapColKwItems, gapColInp.value, gapKwState.col);
+                    /* 關鍵字選單的 ✓ 勾選標記：依「目前套用的值」重算
+                       （rg.val／cg.val 已含 gap 簡寫回退，值為數字時不會標到任何項目） */
+                    studioSetKwMenuMark('row-gap', rg.isKw ? rg.val : '');
+                    studioSetKwMenuMark('column-gap', cg.isKw ? cg.val : '');
                     const linkBtn = $('[data-act="gap-link"]');
                     if (linkBtn) linkBtn.classList.toggle('is-on', gapLinked);
                     const gapRowWrap = $('[data-gap-row]');
@@ -17687,8 +17742,10 @@
                     if (!inp) return;
 
                     inp.addEventListener('focus', () => {
-                        /* 只在輸入框為空時顯示彈窗選單 */
-                        if (inp.value.trim() === '') {
+                        /* 輸入框為空、或目前就是關鍵字時顯示彈窗選單。
+                           目前是關鍵字時也要能打開，使用者才看得到套用中的 ✓ 勾選標記。 */
+                        const v = String(inp.value || '').trim().toLowerCase();
+                        if (v === '' || kwItems.some(it => it.getAttribute('data-kw') === v)) {
                             kwMenu.style.display = 'block';
                         }
                     });
@@ -17715,7 +17772,6 @@
                     inp.addEventListener('input', e => {
                         const v = inp.value;
                         updateGapUnitBtn(unitBtn, kind === 'row' ? gapRowUnit : gapColUnit, v);
-                        markGapKw(kwItems, v, state);
                         rememberGapValue(state, v, e.inputType);
                         /* 輸入內容不為空時隱藏選單，為空時顯示 */
                         kwMenu.style.display = v.trim() === '' ? 'block' : 'none';
@@ -19134,9 +19190,6 @@
                 paint();
             })();
 
-
-
-
             /* ======================================= Size 扇區 ======================================= */
             (function mountStudioSize() {
                 const host = smEl || rightBody;
@@ -19169,13 +19222,13 @@
                     '<div class="st-ly-size__body st-justify-flex-start st-direction-column st-flex-nowrap st-align-stretch st-ly-panel-paddingBlock">',
                     '   <div class="c-dbZYJE st-pos-paddingInline st-justify-flex-start st-direction-column st-flex-nowrap st-align-stretch">',
                     '  <div class="st-sz__grid">',
-                    '    <label class="st-sz__field"><button type="button" class="st-sz__field-label st-prop-label" data-sz-label="width">Width</button><span class="st-sz__control st-sz__len" data-sz-field="width" style="position: relative;"><input data-prop="width" inputmode="decimal" placeholder="auto" spellcheck="false"><button type="button" class="st-sz__len-unit" data-sz-unit="width" title="切換單位">PX</button><div class="st-ly__dd-menu st-ly__btns st-sz__kw-menu" data-sz-kw="width" style="display: none; position: absolute; top: 100%; left: 0; right: 0; margin-top: 4px; background: var(--studio-elev-1, white); border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 100; padding: 4px 0;"><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="auto"><span class="st-ly__dd-label">auto</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="fit-content"><span class="st-ly__dd-label">fit-content</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="initial"><span class="st-ly__dd-label">initial</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="inherit"><span class="st-ly__dd-label">inherit</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="max-content"><span class="st-ly__dd-label">max-content</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="min-content"><span class="st-ly__dd-label">min-content</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="unset"><span class="st-ly__dd-label">unset</span></button></div></span></label>',
-                    '    <label class="st-sz__field"><button type="button" class="st-sz__field-label st-prop-label" data-sz-label="height">Height</button></span><span class="st-sz__control st-sz__len" data-sz-field="height" style="position: relative;"><input data-prop="height" inputmode="decimal" placeholder="auto" spellcheck="false"><button type="button" class="st-sz__len-unit" data-sz-unit="height" title="切換單位">PX</button><div class="st-ly__dd-menu st-ly__btns st-sz__kw-menu" data-sz-kw="height" style="display: none; position: absolute; top: 100%; left: 0; right: 0; margin-top: 4px; background: var(--studio-elev-1, white); border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 100; padding: 4px 0;"><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="auto"><span class="st-ly__dd-label">auto</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="fit-content"><span class="st-ly__dd-label">fit-content</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="initial"><span class="st-ly__dd-label">initial</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="inherit"><span class="st-ly__dd-label">inherit</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="max-content"><span class="st-ly__dd-label">max-content</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="min-content"><span class="st-ly__dd-label">min-content</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="unset"><span class="st-ly__dd-label">unset</span></button></div></span></label>',
-                    '    <label class="st-sz__field"><button type="button" class="st-sz__field-label st-prop-label" data-sz-label="min-width">Min Width</button></span><span class="st-sz__control st-sz__len" data-sz-field="min-width" style="position: relative;"><input data-prop="min-width" inputmode="decimal" placeholder="auto" spellcheck="false"><button type="button" class="st-sz__len-unit" data-sz-unit="min-width" title="切換單位">PX</button><div class="st-ly__dd-menu st-ly__btns st-sz__kw-menu" data-sz-kw="min-width" style="display: none; position: absolute; top: 100%; left: 0; right: 0; margin-top: 4px; background: var(--studio-elev-1, white); border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 100; padding: 4px 0;"><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="auto"><span class="st-ly__dd-label">auto</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="fit-content"><span class="st-ly__dd-label">fit-content</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="initial"><span class="st-ly__dd-label">initial</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="inherit"><span class="st-ly__dd-label">inherit</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="max-content"><span class="st-ly__dd-label">max-content</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="min-content"><span class="st-ly__dd-label">min-content</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="unset"><span class="st-ly__dd-label">unset</span></button></div></span></label>',
-                    '    <label class="st-sz__field"><button type="button" class="st-sz__field-label st-prop-label" data-sz-label="min-height">Min Height</button></span><span class="st-sz__control st-sz__len" data-sz-field="min-height" style="position: relative;"><input data-prop="min-height" inputmode="decimal" placeholder="auto" spellcheck="false"><button type="button" class="st-sz__len-unit" data-sz-unit="min-height" title="切換單位">PX</button><div class="st-ly__dd-menu st-ly__btns st-sz__kw-menu" data-sz-kw="min-height" style="display: none; position: absolute; top: 100%; left: 0; right: 0; margin-top: 4px; background: var(--studio-elev-1, white); border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 100; padding: 4px 0;"><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="auto"><span class="st-ly__dd-label">auto</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="fit-content"><span class="st-ly__dd-label">fit-content</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="initial"><span class="st-ly__dd-label">initial</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="inherit"><span class="st-ly__dd-label">inherit</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="max-content"><span class="st-ly__dd-label">max-content</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="min-content"><span class="st-ly__dd-label">min-content</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="unset"><span class="st-ly__dd-label">unset</span></button></div></span></label>',
-                    '    <label class="st-sz__field"><button type="button" class="st-sz__field-label st-prop-label" data-sz-label="max-width">Max Width</button></span><span class="st-sz__control st-sz__len" data-sz-field="max-width" style="position: relative;"><input data-prop="max-width" inputmode="decimal" placeholder="none" spellcheck="false"><button type="button" class="st-sz__len-unit" data-sz-unit="max-width" title="切換單位">PX</button><div class="st-ly__dd-menu st-ly__btns st-sz__kw-menu" data-sz-kw="max-width" style="display: none; position: absolute; top: 100%; left: 0; right: 0; margin-top: 4px; background: var(--studio-elev-1, white); border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 100; padding: 4px 0;"><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="fit-content"><span class="st-ly__dd-label">fit-content</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="initial"><span class="st-ly__dd-label">initial</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="inherit"><span class="st-ly__dd-label">inherit</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="max-content"><span class="st-ly__dd-label">max-content</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="min-content"><span class="st-ly__dd-label">min-content</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="unset"><span class="st-ly__dd-label">unset</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="none"><span class="st-ly__dd-label">none</span></button></div></span></label>',
-                    '    <label class="st-sz__field"><button type="button" class="st-sz__field-label st-prop-label" data-sz-label="max-height">Max Height</button></span><span class="st-sz__control st-sz__len" data-sz-field="max-height" style="position: relative;"><input data-prop="max-height" inputmode="decimal" placeholder="none" spellcheck="false"><button type="button" class="st-sz__len-unit" data-sz-unit="max-height" title="切換單位">PX</button><div class="st-ly__dd-menu st-ly__btns st-sz__kw-menu" data-sz-kw="max-height" style="display: none; position: absolute; top: 100%; left: 0; right: 0; margin-top: 4px; background: var(--studio-elev-1, white); border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 100; padding: 4px 0;"><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="fit-content"><span class="st-ly__dd-label">fit-content</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="initial"><span class="st-ly__dd-label">initial</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="inherit"><span class="st-ly__dd-label">inherit</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="max-content"><span class="st-ly__dd-label">max-content</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="min-content"><span class="st-ly__dd-label">min-content</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="unset"><span class="st-ly__dd-label">unset</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="none"><span class="st-ly__dd-label">none</span></button></div></span></label>',
-                    '    <label class="st-sz__field st-sz__field--span"><button type="button" class="st-sz__field-label st-prop-label" data-sz-label="aspect-ratio">Aspect ratio</button><span class="st-sz__control st-sz__len" data-sz-field="aspect-ratio" style="position: relative;"><input data-prop="aspect-ratio" placeholder="auto" spellcheck="false"><div class="st-ly__dd-menu st-ly__btns st-sz__kw-menu" data-sz-kw="aspect-ratio" style="display: none; position: absolute; top: 100%; left: 0; right: 0; margin-top: 4px; background: var(--studio-elev-1, white); border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 100; padding: 4px 0;"><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="auto"><span class="st-ly__dd-label">auto</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="initial"><span class="st-ly__dd-label">initial</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="inherit"><span class="st-ly__dd-label">inherit</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="unset"><span class="st-ly__dd-label">unset</span></button></div></span></label>',
+                    '    <label class="st-sz__field"><button type="button" class="st-sz__field-label st-prop-label" data-sz-label="width">Width</button><span class="st-sz__control st-sz__len" data-sz-field="width" style="position: relative;"><input data-prop="width" inputmode="decimal" placeholder="auto" spellcheck="false"><button type="button" class="st-sz__len-unit" data-sz-unit="width" title="切換單位">PX</button><div class="st-ly__dd-menu st-ly__btns st-sz__kw-menu" data-sz-kw="width" data-kw-prop="width" style="display: none; position: absolute; top: 100%; left: 0; right: 0; margin-top: 4px; background: var(--studio-elev-1, white); border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 100; padding: 4px 0;"><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="auto"><span class="st-ly__dd-label">auto</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="fit-content"><span class="st-ly__dd-label">fit-content</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="initial"><span class="st-ly__dd-label">initial</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="inherit"><span class="st-ly__dd-label">inherit</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="max-content"><span class="st-ly__dd-label">max-content</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="min-content"><span class="st-ly__dd-label">min-content</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="unset"><span class="st-ly__dd-label">unset</span></button></div></span></label>',
+                    '    <label class="st-sz__field"><button type="button" class="st-sz__field-label st-prop-label" data-sz-label="height">Height</button></span><span class="st-sz__control st-sz__len" data-sz-field="height" style="position: relative;"><input data-prop="height" inputmode="decimal" placeholder="auto" spellcheck="false"><button type="button" class="st-sz__len-unit" data-sz-unit="height" title="切換單位">PX</button><div class="st-ly__dd-menu st-ly__btns st-sz__kw-menu" data-sz-kw="height" data-kw-prop="height" style="display: none; position: absolute; top: 100%; left: 0; right: 0; margin-top: 4px; background: var(--studio-elev-1, white); border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 100; padding: 4px 0;"><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="auto"><span class="st-ly__dd-label">auto</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="fit-content"><span class="st-ly__dd-label">fit-content</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="initial"><span class="st-ly__dd-label">initial</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="inherit"><span class="st-ly__dd-label">inherit</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="max-content"><span class="st-ly__dd-label">max-content</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="min-content"><span class="st-ly__dd-label">min-content</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="unset"><span class="st-ly__dd-label">unset</span></button></div></span></label>',
+                    '    <label class="st-sz__field"><button type="button" class="st-sz__field-label st-prop-label" data-sz-label="min-width">Min Width</button></span><span class="st-sz__control st-sz__len" data-sz-field="min-width" style="position: relative;"><input data-prop="min-width" inputmode="decimal" placeholder="auto" spellcheck="false"><button type="button" class="st-sz__len-unit" data-sz-unit="min-width" title="切換單位">PX</button><div class="st-ly__dd-menu st-ly__btns st-sz__kw-menu" data-sz-kw="min-width" data-kw-prop="min-width" style="display: none; position: absolute; top: 100%; left: 0; right: 0; margin-top: 4px; background: var(--studio-elev-1, white); border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 100; padding: 4px 0;"><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="auto"><span class="st-ly__dd-label">auto</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="fit-content"><span class="st-ly__dd-label">fit-content</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="initial"><span class="st-ly__dd-label">initial</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="inherit"><span class="st-ly__dd-label">inherit</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="max-content"><span class="st-ly__dd-label">max-content</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="min-content"><span class="st-ly__dd-label">min-content</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="unset"><span class="st-ly__dd-label">unset</span></button></div></span></label>',
+                    '    <label class="st-sz__field"><button type="button" class="st-sz__field-label st-prop-label" data-sz-label="min-height">Min Height</button></span><span class="st-sz__control st-sz__len" data-sz-field="min-height" style="position: relative;"><input data-prop="min-height" inputmode="decimal" placeholder="auto" spellcheck="false"><button type="button" class="st-sz__len-unit" data-sz-unit="min-height" title="切換單位">PX</button><div class="st-ly__dd-menu st-ly__btns st-sz__kw-menu" data-sz-kw="min-height" data-kw-prop="min-height" style="display: none; position: absolute; top: 100%; left: 0; right: 0; margin-top: 4px; background: var(--studio-elev-1, white); border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 100; padding: 4px 0;"><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="auto"><span class="st-ly__dd-label">auto</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="fit-content"><span class="st-ly__dd-label">fit-content</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="initial"><span class="st-ly__dd-label">initial</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="inherit"><span class="st-ly__dd-label">inherit</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="max-content"><span class="st-ly__dd-label">max-content</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="min-content"><span class="st-ly__dd-label">min-content</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="unset"><span class="st-ly__dd-label">unset</span></button></div></span></label>',
+                    '    <label class="st-sz__field"><button type="button" class="st-sz__field-label st-prop-label" data-sz-label="max-width">Max Width</button></span><span class="st-sz__control st-sz__len" data-sz-field="max-width" style="position: relative;"><input data-prop="max-width" inputmode="decimal" placeholder="none" spellcheck="false"><button type="button" class="st-sz__len-unit" data-sz-unit="max-width" title="切換單位">PX</button><div class="st-ly__dd-menu st-ly__btns st-sz__kw-menu" data-sz-kw="max-width" data-kw-prop="max-width" style="display: none; position: absolute; top: 100%; left: 0; right: 0; margin-top: 4px; background: var(--studio-elev-1, white); border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 100; padding: 4px 0;"><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="fit-content"><span class="st-ly__dd-label">fit-content</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="initial"><span class="st-ly__dd-label">initial</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="inherit"><span class="st-ly__dd-label">inherit</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="max-content"><span class="st-ly__dd-label">max-content</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="min-content"><span class="st-ly__dd-label">min-content</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="unset"><span class="st-ly__dd-label">unset</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="none"><span class="st-ly__dd-label">none</span></button></div></span></label>',
+                    '    <label class="st-sz__field"><button type="button" class="st-sz__field-label st-prop-label" data-sz-label="max-height">Max Height</button></span><span class="st-sz__control st-sz__len" data-sz-field="max-height" style="position: relative;"><input data-prop="max-height" inputmode="decimal" placeholder="none" spellcheck="false"><button type="button" class="st-sz__len-unit" data-sz-unit="max-height" title="切換單位">PX</button><div class="st-ly__dd-menu st-ly__btns st-sz__kw-menu" data-sz-kw="max-height" data-kw-prop="max-height" style="display: none; position: absolute; top: 100%; left: 0; right: 0; margin-top: 4px; background: var(--studio-elev-1, white); border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 100; padding: 4px 0;"><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="fit-content"><span class="st-ly__dd-label">fit-content</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="initial"><span class="st-ly__dd-label">initial</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="inherit"><span class="st-ly__dd-label">inherit</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="max-content"><span class="st-ly__dd-label">max-content</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="min-content"><span class="st-ly__dd-label">min-content</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="unset"><span class="st-ly__dd-label">unset</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="none"><span class="st-ly__dd-label">none</span></button></div></span></label>',
+                    '    <label class="st-sz__field st-sz__field--span"><button type="button" class="st-sz__field-label st-prop-label" data-sz-label="aspect-ratio">Aspect ratio</button><span class="st-sz__control st-sz__len" data-sz-field="aspect-ratio" style="position: relative;"><input data-prop="aspect-ratio" placeholder="auto" spellcheck="false"><div class="st-ly__dd-menu st-ly__btns st-sz__kw-menu" data-sz-kw="aspect-ratio" data-kw-prop="aspect-ratio" style="display: none; position: absolute; top: 100%; left: 0; right: 0; margin-top: 4px; background: var(--studio-elev-1, white); border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 100; padding: 4px 0;"><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="auto"><span class="st-ly__dd-label">auto</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="initial"><span class="st-ly__dd-label">initial</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="inherit"><span class="st-ly__dd-label">inherit</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="unset"><span class="st-ly__dd-label">unset</span></button></div></span></label>',
                     '  </div>',
                     '  <div data-orientation="horizontal" role="separator" class="st-sep"></div>',
                     '  <div class="st-sz__grid st-sz__grid--rows">',
@@ -19286,13 +19339,13 @@
                     return { num: parseFloat(m[1]), raw: m[1], unit: (m[2] || '').toLowerCase() };
                 }
                 function fmtSzNum(n) { return String(Math.round(n * 1000) / 1000); }
-                /* 標記／取消標記關鍵字選單 */
-                function markSzKw(items, value) {
-                    const v = String(value == null ? '' : value).trim().toLowerCase();
-                    items.forEach(item => {
-                        const kw = item.getAttribute('data-kw');
-                        item.classList.toggle('is-on', kw === v);
-                    });
+                /* 標記／取消標記關鍵字選單
+                   ✓ 勾選標記依「目前套用的 CSS 值」重算（共用層 studioSetKwMenuMark），
+                   不用輸入框的暫存文字 —— 選單是在輸入框被清空時打開的，用暫存文字會讓 ✓ 永遠消失。 */
+                function szSyncKwMark(prop, appliedRaw) {
+                    const kws = szKwOf(prop);
+                    const low = String(appliedRaw == null ? '' : appliedRaw).trim().toLowerCase();
+                    studioSetKwMenuMark(prop, kws.indexOf(low) !== -1 ? low : '');
                 }
                 /* 記憶上次輸入值 */
                 function rememberSzValue(prop, rawVal, inputType) {
@@ -19524,8 +19577,7 @@
                         if (document.activeElement === inp) {
                             /* 正在輸入時不打斷，只同步單位鈕與關鍵字高亮 */
                             updateSzUnitBtn(prop, inp.value);
-                            const menu = $('[data-sz-kw="' + prop + '"]');
-                            if (menu) markSzKw($$('.st-sz__kw-item', menu), inp.value);
+                            szSyncKwMark(prop, read(prop, idx));
                             if (ctrl) {
                                 const kws = szKwOf(prop);
                                 ctrl.classList.toggle('is-kw', kws.indexOf(String(inp.value || '').trim().toLowerCase()) !== -1);
@@ -19558,16 +19610,17 @@
                         }
                         if (ctrl) ctrl.classList.toggle('is-kw', isKwVal);
                         updateSzUnitBtn(prop, inp.value);
-                        const menu = $('[data-sz-kw="' + prop + '"]');
-                        if (menu) markSzKw($$('.st-sz__kw-item', menu), inp.value);
+                        szSyncKwMark(prop, raw);
                     });
                     /* Aspect ratio：只有關鍵字與比值，無單位鈕 */
                     const arInp = $('input[data-prop="aspect-ratio"]');
                     const arCtrl = arInp ? arInp.closest('.st-sz__control') : null;
                     if (arInp) {
                         let arIsKw = false;
+                        let arApplied = '';
                         if (document.activeElement !== arInp) {
                             const raw = String(read('aspect-ratio', idx) || '').trim();
+                            arApplied = raw;
                             arInp.value = raw;
                             if (!raw) {
                                 const st = szKwState['aspect-ratio'];
@@ -19576,12 +19629,12 @@
                             const arKws = szKwOf('aspect-ratio');
                             arIsKw = arKws.indexOf(String(raw || '').trim().toLowerCase()) !== -1;
                         } else {
+                            arApplied = String(read('aspect-ratio', idx) || '').trim();
                             const arKws = szKwOf('aspect-ratio');
                             arIsKw = arKws.indexOf(String(arInp.value || '').trim().toLowerCase()) !== -1;
                         }
                         if (arCtrl) arCtrl.classList.toggle('is-kw', arIsKw);
-                        const arMenu = $('[data-sz-kw="aspect-ratio"]');
-                        if (arMenu) markSzKw($$('.st-sz__kw-item', arMenu), arInp.value);
+                        szSyncKwMark('aspect-ratio', arApplied);
                     }
                     /* Overflow：簡寫優先；只有 x / y 長屬性時回退顯示，兩者不同值時標成 mixed 並提示 */
                     const ov = readOverflow(sel, idx);
@@ -19722,8 +19775,10 @@
                     const isLen = SIZE_LEN_PROPS.indexOf(prop) !== -1;
 
                     inp.addEventListener('focus', () => {
-                        /* 只在輸入框為空時顯示彈窗選單 */
-                        if (inp.value.trim() === '') kwMenu.style.display = 'block';
+                        /* 輸入框為空、或目前就是關鍵字時顯示彈窗選單。
+                           目前是關鍵字時也要能打開，使用者才看得到套用中的 ✓ 勾選標記。 */
+                        const v = String(inp.value || '').trim().toLowerCase();
+                        if (v === '' || szKwOf(prop).indexOf(v) !== -1) kwMenu.style.display = 'block';
                     });
                     inp.addEventListener('blur', () => {
                         const trimmed = inp.value.trim();
@@ -19756,7 +19811,6 @@
                         const v = inp.value;
                         const ctrl = inp.closest('.st-sz__control');
                         if (isLen) updateSzUnitBtn(prop, v);
-                        markSzKw($$('.st-sz__kw-item', kwMenu), v);
                         rememberSzValue(prop, v, e.inputType);
                         const kws = szKwOf(prop);
                         if (ctrl) ctrl.classList.toggle('is-kw', kws.indexOf(String(v || '').trim().toLowerCase()) !== -1);
@@ -20430,7 +20484,7 @@
                     presets: PRESET,
                     unit: 'PX',
                     /* 單位鈕可循環切換；參考 Border 扇區的 cycleUnit 行為 */
-                    units: ['px', 'em', 'rem', '%'],
+                    units: ['px', 'em', 'rem', '%', 'svw', 'svh', 'lvw', 'lvh', 'ch'],
                     /* 讀「宣告原值」（含單位）以決定初始單位：
                        read() 取的是畫布計算值（一律 px），拿不到 %／em 這類原始單位。 */
                     readRaw: prop => {
@@ -20972,9 +21026,9 @@
                     '    </div>',
                     '  </div>',
                     '  <div class="st-ty__trio">',
-                    '    <label class="st-sz__field"><button type="button" class="st-sz__field-label st-prop-label" data-ty-label="font-size">Size</button><span class="st-sz__control st-ty__field" data-ty="size-field"><input type="text" data-ty="size-input" data-prop="font-size" placeholder="medium" spellcheck="false" aria-label="Font size" title="font-size"><button type="button" class="st-ty__unit is-dash" data-ty="size-unit" title="切換單位">-</button><div class="st-ly__dd-menu st-ly__btns st-ty__kw-menu" data-ty="size-kw-menu" style="display: none; position: absolute; top: 100%; left: 0; right: 0; margin-top: 4px; background: var(--studio-elev-1, white); border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 100; padding: 4px 0;"><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="initial"><span class="st-ly__dd-label">initial</span></button><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="inherit"><span class="st-ly__dd-label">inherit</span></button><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="large"><span class="st-ly__dd-label">large</span></button><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="larger"><span class="st-ly__dd-label">larger</span></button><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="math"><span class="st-ly__dd-label">math</span></button><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="medium"><span class="st-ly__dd-label">medium</span></button><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="small"><span class="st-ly__dd-label">small</span></button><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="smaller"><span class="st-ly__dd-label">smaller</span></button><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="unset"><span class="st-ly__dd-label">unset</span></button><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="x-large"><span class="st-ly__dd-label">x-large</span></button><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="x-small"><span class="st-ly__dd-label">x-small</span></button><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="xx-large"><span class="st-ly__dd-label">xx-large</span></button><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="xx-small"><span class="st-ly__dd-label">xx-small</span></button><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="xxx-large"><span class="st-ly__dd-label">xxx-large</span></button></div></span></label>',
-                    '    <label class="st-sz__field"><button type="button" class="st-sz__field-label st-prop-label" data-ty-label="line-height">Height</button><span class="st-sz__control st-ty__field" data-ty="height-field"><input type="text" data-ty="height-input" data-prop="line-height" placeholder="normal" spellcheck="false" aria-label="Line height" title="line-height"><button type="button" class="st-ty__unit is-dash" data-ty="height-unit" title="切換單位">-</button><div class="st-ly__dd-menu st-ly__btns st-ty__kw-menu" data-ty="height-kw-menu" style="display: none; position: absolute; top: 100%; left: 0; right: 0; margin-top: 4px; background: var(--studio-elev-1, white); border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 100; padding: 4px 0;"><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="inherit"><span class="st-ly__dd-label">inherit</span></button><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="initial"><span class="st-ly__dd-label">initial</span></button><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="normal"><span class="st-ly__dd-label">normal</span></button><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="unset"><span class="st-ly__dd-label">unset</span></button></div></span></label>',
-                    '    <label class="st-sz__field"><button type="button" class="st-sz__field-label st-prop-label" data-ty-label="letter-spacing">Spacing</button><span class="st-sz__control st-ty__field" data-ty="spacing-field"><input type="text" data-ty="spacing-input" data-prop="letter-spacing" placeholder="normal" spellcheck="false" aria-label="Letter spacing" title="letter-spacing"><button type="button" class="st-ty__unit is-dash" data-ty="spacing-unit" title="切換單位">-</button><div class="st-ly__dd-menu st-ly__btns st-ty__kw-menu" data-ty="spacing-kw-menu" style="display: none; position: absolute; top: 100%; left: 0; right: 0; margin-top: 4px; background: var(--studio-elev-1, white); border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 100; padding: 4px 0;"><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="inherit"><span class="st-ly__dd-label">inherit</span></button><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="initial"><span class="st-ly__dd-label">initial</span></button><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="normal"><span class="st-ly__dd-label">normal</span></button><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="unset"><span class="st-ly__dd-label">unset</span></button></div></span></label>',
+                    '    <label class="st-sz__field"><button type="button" class="st-sz__field-label st-prop-label" data-ty-label="font-size">Size</button><span class="st-sz__control st-ty__field" data-ty="size-field"><input type="text" data-ty="size-input" data-prop="font-size" placeholder="medium" spellcheck="false" aria-label="Font size" title="font-size"><button type="button" class="st-ty__unit is-dash" data-ty="size-unit" title="切換單位">-</button><div class="st-ly__dd-menu st-ly__btns st-ty__kw-menu" data-ty="size-kw-menu" data-kw-prop="font-size" style="display: none; position: absolute; top: 100%; left: 0; right: 0; margin-top: 4px; background: var(--studio-elev-1, white); border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 100; padding: 4px 0;"><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="initial"><span class="st-ly__dd-label">initial</span></button><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="inherit"><span class="st-ly__dd-label">inherit</span></button><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="large"><span class="st-ly__dd-label">large</span></button><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="larger"><span class="st-ly__dd-label">larger</span></button><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="math"><span class="st-ly__dd-label">math</span></button><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="medium"><span class="st-ly__dd-label">medium</span></button><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="small"><span class="st-ly__dd-label">small</span></button><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="smaller"><span class="st-ly__dd-label">smaller</span></button><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="unset"><span class="st-ly__dd-label">unset</span></button><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="x-large"><span class="st-ly__dd-label">x-large</span></button><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="x-small"><span class="st-ly__dd-label">x-small</span></button><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="xx-large"><span class="st-ly__dd-label">xx-large</span></button><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="xx-small"><span class="st-ly__dd-label">xx-small</span></button><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="xxx-large"><span class="st-ly__dd-label">xxx-large</span></button></div></span></label>',
+                    '    <label class="st-sz__field"><button type="button" class="st-sz__field-label st-prop-label" data-ty-label="line-height">Height</button><span class="st-sz__control st-ty__field" data-ty="height-field"><input type="text" data-ty="height-input" data-prop="line-height" placeholder="normal" spellcheck="false" aria-label="Line height" title="line-height"><button type="button" class="st-ty__unit is-dash" data-ty="height-unit" title="切換單位">-</button><div class="st-ly__dd-menu st-ly__btns st-ty__kw-menu" data-ty="height-kw-menu" data-kw-prop="line-height" style="display: none; position: absolute; top: 100%; left: 0; right: 0; margin-top: 4px; background: var(--studio-elev-1, white); border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 100; padding: 4px 0;"><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="inherit"><span class="st-ly__dd-label">inherit</span></button><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="initial"><span class="st-ly__dd-label">initial</span></button><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="normal"><span class="st-ly__dd-label">normal</span></button><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="unset"><span class="st-ly__dd-label">unset</span></button></div></span></label>',
+                    '    <label class="st-sz__field"><button type="button" class="st-sz__field-label st-prop-label" data-ty-label="letter-spacing">Spacing</button><span class="st-sz__control st-ty__field" data-ty="spacing-field"><input type="text" data-ty="spacing-input" data-prop="letter-spacing" placeholder="normal" spellcheck="false" aria-label="Letter spacing" title="letter-spacing"><button type="button" class="st-ty__unit is-dash" data-ty="spacing-unit" title="切換單位">-</button><div class="st-ly__dd-menu st-ly__btns st-ty__kw-menu" data-ty="spacing-kw-menu" data-kw-prop="letter-spacing" style="display: none; position: absolute; top: 100%; left: 0; right: 0; margin-top: 4px; background: var(--studio-elev-1, white); border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 100; padding: 4px 0;"><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="inherit"><span class="st-ly__dd-label">inherit</span></button><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="initial"><span class="st-ly__dd-label">initial</span></button><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="normal"><span class="st-ly__dd-label">normal</span></button><button type="button" class="st-ly__btn st-ty__kw-item" data-kw="unset"><span class="st-ly__dd-label">unset</span></button></div></span></label>',
                     '  </div>',
                     '  <div class="st-gtc-col">',
                     '  <div role="group" dir="1tr" tabindex="0" class=" st-ly__row st-ly__btns" data-prop="text-align" style="outline: none;">',
@@ -21327,12 +21381,13 @@
                     const s = tySplitLen(raw);
                     if (s && s.num >= 0) { state.lastNum = s.num; state.lastUnit = s.unit || state.lastUnit || ''; state.lastKw = ''; }
                 }
-                function tyMarkKw(items, value) {
-                    const v = String(value == null ? '' : value).trim().toLowerCase();
-                    items.forEach(item => {
-                        const kw = item.getAttribute('data-kw');
-                        item.classList.toggle('is-on', kw === v);
-                    });
+                /* 關鍵字選單的 ✓ 勾選標記：依「目前套用的 CSS 值」重算（共用層 studioSetKwMenuMark），
+                   不用輸入框的暫存文字 —— 選單是在輸入框被清空時打開的，用暫存文字會讓 ✓ 永遠消失。 */
+                function tySyncKwMark(k) {
+                    const prop = tyPropOf(k);
+                    const sel = editor.getSelected();
+                    const own = sel ? String(studioEffProp(sel, prop) || '').trim().toLowerCase() : '';
+                    studioSetKwMenuMark(prop, TY_KW[k].indexOf(own) !== -1 ? own : '');
                 }
 
                 const tyFieldOf = k => root.querySelector('[data-ty="' + k + '-field"]');
@@ -21365,7 +21420,7 @@
                         btn.classList.remove('is-unit');
                         btn.classList.remove('is-clickable');
                     }
-                    tyMarkKw($$('.st-ty__kw-item', tyMenuOf(k)), v);
+                    tySyncKwMark(k);
                 }
 
                 /* 點單位鈕循環切換單位（比照 Border width 的 cycleEdgeUnit） */
@@ -21435,12 +21490,15 @@
                     inp.addEventListener('focus', () => {
                         /* 關閉其他三個選單 */
                         ['size', 'height', 'spacing'].filter(x => x !== k).forEach(x => { const m = tyMenuOf(x); if (m) m.style.display = 'none'; });
-                        if (String(inp.value || '').trim() === '') {
+                        /* 輸入框為空、或目前就是關鍵字時顯示彈窗選單。
+                           目前是關鍵字時也要能打開，使用者才看得到套用中的 ✓ 勾選標記。 */
+                        const fv = String(inp.value || '').trim().toLowerCase();
+                        if (fv === '' || kws.indexOf(fv) !== -1) {
                             menu.style.display = 'block';
-                            tyMarkKw($$('.st-ty__kw-item', menu), inp.value);
                         } else {
                             menu.style.display = 'none';
                         }
+                        tySyncKwMark(k);
                     });
                     inp.addEventListener('blur', () => {
                         const trimmed = inp.value.trim();
@@ -21628,6 +21686,33 @@
                         advSetVal(p, v);
                     });
                     famPaint();
+                    /* 扇區標題圓點：與 Size 扇區同口徑——
+                       只看「選中元件自身 inline 樣式」上是否宣告了任一 Typo 相關屬性，
+                       瀏覽器預設值／父級繼承／class 規則都不計；因此未經用戶手動改動時圓點恆暗。
+                       不用 .st-prop-label.is-set / .st-ly__btn.is-on 作為判據，是因為按鈕
+                       渲染用 studioEffProp 會把 UA 預設（text-align:left、color:black…）
+                       也打成 is-on，造成「底下全是預設、圓點卻恆亮」的誤判。 */
+                    const tyHeadDot = root.querySelector('.st-ly__head-title .st-prop-label__dot');
+                    if (tyHeadDot) {
+                        const tyProps = [
+                            'font-family', 'font-weight', 'color',
+                            'font-size', 'line-height', 'letter-spacing',
+                            'text-align', 'text-decoration', 'text-decoration-line',
+                            'text-transform', 'font-style',
+                            'white-space', 'text-wrap', 'text-wrap-style',
+                            'direction', 'hyphens', 'text-overflow'
+                        ];
+                        let tyAnySet = false;
+                        if (sel) {
+                            const st = sel.getStyle() || {};
+                            tyAnySet = tyProps.some(p => {
+                                const c = p.replace(/-([a-z])/g, (_, x) => x.toUpperCase());
+                                const v = (st[p] !== undefined) ? st[p] : st[c];
+                                return String(v == null ? '' : v).trim() !== '';
+                            });
+                        }
+                        tyHeadDot.classList.toggle('is-on', tyAnySet);
+                    }
                 }
 
                 /* ---- 高級排版彈窗 ---- */
