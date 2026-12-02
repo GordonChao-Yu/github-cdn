@@ -15309,7 +15309,7 @@
                 backgrounds: {
                     title: 'Backgrounds',
                     code: 'background-image: none;<br>background-color: transparent;<br>background-size: auto;<br>background-position: 0% 0%;<br>background-repeat: repeat;<br>background-attachment: scroll;',
-                    desc: 'Layers that sit behind the content: colours, gradients and images, how they tile, where they sit, and how they scroll.',
+                    desc: 'Add one or more backgrounds to the instance such as a color, image, or gradient.',
                     foot: STUDIO_BLOCK_FOOT,
                     mdn: 'https://developer.mozilla.org/docs/Web/CSS/background',
                     props: [
@@ -15501,6 +15501,7 @@
                 'family':            { title: 'Family',        code: 'font-family: Arial, "Helvetica Neue", Helvetica, sans-serif;', desc: 'Sets the font family used to render the text. Defaults to Arial.',  mdn: 'https://developer.mozilla.org/docs/Web/CSS/font-family',    init: 'Arial',       defaults: [''], props: ['font-family'] },
                 'weight':            { title: 'Weight',        code: 'font-weight: normal;',           desc: 'Sets the boldness (weight) of the font.',                                        mdn: 'https://developer.mozilla.org/docs/Web/CSS/font-weight',    init: 'normal', defaults: ['normal', '400', ''], props: ['font-weight'] },
                 'color':             { title: 'Color',         code: 'color: currentcolor;',           desc: 'Sets the colour of the text and its decorations.',                               mdn: 'https://developer.mozilla.org/docs/Web/CSS/color',          init: 'currentcolor', defaults: [''], props: ['color'] },
+                'background-color':  { title: 'Background color', code: 'background-color: transparent;', desc: 'Sets the background colour of an element.', mdn: 'https://developer.mozilla.org/docs/Web/CSS/background-color', init: 'transparent', defaults: [''], props: ['background-color'] },
                 'font-size':         { title: 'Size',          code: 'font-size: medium;',             desc: 'Sets the size of the font. Accepts numbers (px/rem) or keywords (small/medium/large).', mdn: 'https://developer.mozilla.org/docs/Web/CSS/font-size',     init: 'medium',   defaults: [''] },
                 'line-height':       { title: 'Height',        code: 'line-height: normal;',           desc: 'Sets the height of a line box, controlling the vertical spacing between lines.',  mdn: 'https://developer.mozilla.org/docs/Web/CSS/line-height',    init: 'normal', defaults: [''] },
                 'letter-spacing':    { title: 'Spacing',       code: 'letter-spacing: normal;',        desc: 'Sets the horizontal spacing between text characters (tracking).',                 mdn: 'https://developer.mozilla.org/docs/Web/CSS/letter-spacing', init: 'normal', defaults: [''] },
@@ -15569,7 +15570,7 @@
                    高亮改由標籤按鍵本身呈現（.is-set）；圓點統一改放到扇區標題
                    （.st-ly__head-title）旁邊。浮層編輯器（.st-sp-pop）掛在 body 下、
                    不在這些扇區內，其圓點已於模板中直接移除；其餘扇區仍保留圓點。 */
-                if (!btn.closest('.st-advTF') && !btn.closest('.st-tyadv') && !btn.hasAttribute('data-sz-label') && !btn.hasAttribute('data-ty-label') && !btn.closest('.st-sp') && !btn.closest('.st-ps') && !btn.closest('.st-bd') && !btn.closest('.st-sz') && !btn.querySelector('.st-prop-label__dot')) {
+                if (!btn.closest('.st-advTF') && !btn.closest('.st-tyadv') && !btn.hasAttribute('data-sz-label') && !btn.hasAttribute('data-ty-label') && !btn.closest('.st-sp') && !btn.closest('.st-ps') && !btn.closest('.st-bd') && !btn.closest('.st-sz') && !btn.closest('.st-bg') && !btn.querySelector('.st-prop-label__dot')) {
                     const dot = document.createElement('span');
                     dot.className = 'st-prop-label__dot';
                     btn.appendChild(dot);
@@ -24458,7 +24459,7 @@
                     '  <button type="button" class="st-ly__head st-align-center st-justify-flex-start st-flex-nowrap st-direction-row" aria-label="收合/展開 Backgrounds">',
                     ICO.chev,
                     '  </button>',
-                    '  <button type="button" class="st-ly__head-title">Backgrounds</button>',
+                    '  <button type="button" class="st-ly__head-title">Backgrounds<span class="st-prop-label__dot"></span></button>',
                     '  <div class="st-ly__addDiv">',
                     '    <button type="button" class="st-tr__add st-bg__add" data-act="add" title="新增背景圖層" aria-label="新增背景圖層">',
                     ICO.plus,
@@ -24468,7 +24469,7 @@
                     '<div class="st-ly__body st-justify-flex-start st-direction-column st-flex-nowrap st-align-stretch st-ly-panel-paddingBlock">',
                     '   <div class="c-dbZYJE st-pos-paddingInline st-justify-flex-start st-direction-column st-flex-nowrap st-align-stretch">',
                     '  <div class="st-bg-color-row">',
-                    '    <span class="st-bg-row-label">Color</span>',
+                    '    <button type="button" class="st-ly__label st-prop-label" data-bg-label="color">Color</button>',
                     '    <div class="st-cf st-cf--bg" data-bg="color-field">',
                     '      <span class="st-cf__swatch" data-bg="color-swatch" title="背景顏色"></span>',
                     '      <input type="text" data-bg="color-input" placeholder="transparent" autocomplete="false" spellcheck="false" value="transparent" class="st-cf__input st-font-text-regular">',
@@ -24487,6 +24488,29 @@
                 const colorInput = root.querySelector('[data-bg="color-input"]');
                 const colorMenu = root.querySelector('[data-bg="color-menu"]');
                 const colorField = root.querySelector('[data-bg="color-field"]');
+                const colorLabel = root.querySelector('[data-bg="color-label"]');
+                const headTitleBtn = root.querySelector('.st-ly__head-title');
+                const headDot = headTitleBtn ? headTitleBtn.querySelector('.st-prop-label__dot') : null;
+
+                /* ---------- Popover 標籤懸浮說明框（15309 行 STUDIO_SECTOR_DOC.backgrounds） ----------
+                   原骨架只靠 1 秒後的全域自動掃描綁標題；這裡掛載完成立即綁定，
+                   Color 列標籤也一併補上說明框（與扇區標題共用同一份文件內容）。 */
+                if (headTitleBtn && typeof studioBindSectorPop === 'function') {
+                    studioBindSectorPop(headTitleBtn, 'backgrounds');
+                }
+                if (colorLabel && typeof studioBindPop === 'function') {
+                    const bgDoc = STUDIO_SECTOR_DOC.backgrounds;   /* 15309 行 */
+                    /* 刻意用 studioBindPop 直接綁、不註冊進 studioSectorReg：
+                       全域 studioSyncSectorStates 是「只看 inline」的雙態 is-set，
+                       會蓋掉下方 bgPaintStates 以 tyTriState 算出的三態高亮。 */
+                    studioBindPop(colorLabel,
+                        () => bgDoc.title,
+                        () => '<code>' + bgDoc.code + '</code><p>' + bgDoc.desc + '</p>' +
+                              (bgDoc.foot ? '<small>' + bgDoc.foot + '</small>' : ''),
+                        bgDoc.mdn,
+                        () => (tyTriState(editor.getSelected(), PROP_COLOR) !== ''
+                            ? { kind: 'sector', key: 'backgrounds' } : null));
+                }
 
                 /* 图层行HTML模板：仅保留头部（图标+名称+删除按钮），点击头部打开弹窗编辑 */
                 function layerHTML(i) {
@@ -24505,7 +24529,10 @@
 
                 /* ---------------- 状态管理 ---------------- */
                 let layers = [];
-                let bgColor = 'transparent';
+                /* 空字串＝元素沒有宣告 background-color（比照 Border 的讀值口徑）。
+                   未宣告時不可寫入 'transparent'，否則光是新增圖層就會在元素上留下一筆
+                   background-color 宣告，讓 Color 標籤與扇區圓點無端恆亮。 */
+                let bgColor = '';
                 let expanded = new Set();
 
                 function addLayer() {
@@ -24584,17 +24611,20 @@
                         if (pc) outColor = pc.a >= 1 ? hexOf(pc) : rgbaOf(pc);
                     }
 
-                    /* 逐属性写入，对应每层 */
+                    /* 逐属性写入，对应每层。
+                       沒有圖層時一律「移除」這些屬性（傳空字串＝不寫），不可寫入 auto／repeat／
+                       scroll 等 CSS 初始值 —— 否則光是設定或清空背景色，都會在元素上留下一整組
+                       background-* 的預設宣告，讓扇區圓點誤判為「有宣告」而恆亮。 */
                     write('img', imgVal);
-                    write('x', xArr.length ? xArr.join(', ') : '0%');
-                    write('y', yArr.length ? yArr.join(', ') : '0%');
-                    write('w', sizeArr.length ? sizeArr.join(', ') : 'auto');
-                    write('rx', rxVal);
-                    write('ry', ryVal);
-                    write('attach', attachVal);
-                    write('origin', originVal);
-                    write('clip', clipVal);
-                    write('blend', blendVal);
+                    write('x', xArr.length ? xArr.join(', ') : '');
+                    write('y', yArr.length ? yArr.join(', ') : '');
+                    write('w', sizeArr.length ? sizeArr.join(', ') : '');
+                    write('rx', layers.length ? rxVal : '');
+                    write('ry', layers.length ? ryVal : '');
+                    write('attach', layers.length ? attachVal : '');
+                    write('origin', layers.length ? originVal : '');
+                    write('clip', layers.length ? clipVal : '');
+                    write('blend', layers.length ? blendVal : '');
                     write('color', outColor);
                 }
 
@@ -24634,7 +24664,10 @@
                 function bgCloseMenu() { colorMenu.style.display = 'none'; }
                 function bgCommit(raw) {
                     const v = String(raw || '').trim();
-                    if (!v) { bgColor = 'transparent'; }
+                    /* 清空＝移除宣告（比照 Border 扇區 border-color 的作法）：若改寫成
+                       'transparent'，會在元素上留下一筆 background-color 宣告值，
+                       Color 標籤與扇區圓點就會恆亮，違反三態判據。 */
+                    if (!v) { bgColor = ''; }
                     else {
                         const rgb = bgNormRgb(v);
                         bgColor = rgb || v;
@@ -24690,8 +24723,8 @@
                 /* ---------------- 读取当前元件状态 ---------------- */
                 function readAll() {
                     const sel = editor.getSelected();
-                    if (!sel) { bgColor = 'transparent'; layers = []; render(); return; }
-                    bgColor = read('color') || 'transparent';
+                    if (!sel) { bgColor = ''; layers = []; render(); return; }
+                    bgColor = read('color') || '';
                     const imgsRaw = read('img');
                     const prev = layers;      /* 舊模型：網址／色票不在 CSS 裡，要留著 */
                     layers = parseBgImgs(imgsRaw);
@@ -25293,11 +25326,19 @@
                 colorSwatch.addEventListener('click', e => {
                     e.preventDefault(); e.stopPropagation();
                     if (!window.StudioColorPicker) return;
-                    const cur = String(bgColor || '').trim() || '#000000';
+                    /* 初值取「使用者宣告」的 background-color（與 14071 行三態判據同口徑的
+                       studioDeclVal，含 class 規則、濾掉 initial 佔位），不再用會被重繪洗掉的 bgColor */
+                    const sel = editor.getSelected();
+                    const cur = String(sel ? studioDeclVal(sel, PROP_COLOR) : '').trim() || '#000000';
                     StudioColorPicker.open({
                         anchor: colorSwatch,
                         value: cur,
-                        onConfirm: (rgbStr) => { bgCommit(rgbStr); }
+                        onConfirm: (rgbStr) => {
+                            /* 比照 Border：色盤回傳的 rgb()/rgba() 直接寫入，不做二次解析 */
+                            write(PROP_COLOR, rgbStr);
+                            bgColor = rgbStr;
+                            paint();
+                        }
                     });
                 });
                 colorInput.addEventListener('focus', () => bgOpenMenu());
@@ -25353,11 +25394,36 @@
                 });
 
 
+                /* ---- 三態判據（14071 行）同步：Color 標籤高亮 ＋ 扇區標題圓點 ----
+                   與 15309 行 STUDIO_SECTOR_DOC.backgrounds.props 同口徑，另補本扇區
+                   實際寫入的細分長屬性（position-x/y、repeat-x/y、blend-mode）。 */
+                const BG_STATE_PROPS = [
+                    'background-image', 'background-color', 'background-size',
+                    'background-position', 'background-repeat', 'background-attachment',
+                    'background-origin', 'background-clip',
+                    'background-position-x', 'background-position-y',
+                    'background-repeat-x', 'background-repeat-y', 'background-blend-mode'
+                ];
+                function bgPaintStates(sel) {
+                    /* background-color 是非繼承屬性：tyTriState 只認元素自身宣告
+                       （inline／命中該元素的使用者規則），:root／祖先規則不會誤亮；
+                       studioDeclVal 會濾掉解析器補的 initial 佔位值。 */
+                    const tri = sel ? tyTriState(sel, PROP_COLOR) : '';
+                    if (colorLabel) {
+                        colorLabel.classList.toggle('is-set', tri === 'set');
+                        colorLabel.classList.toggle('is-default', tri === 'inherited');
+                    }
+                    /* 標題圓點：任一背景屬性有使用者宣告就點亮（含新增圖層與新增 CSS 規則） */
+                    const anySet = !!(sel && BG_STATE_PROPS.some(p => tyTriState(sel, p) !== ''));
+                    if (headDot) headDot.classList.toggle('is-on', anySet);
+                }
+
                 /* 全局事件监听 */
                 function paint() {
                     const sel = editor.getSelected();
                     root.classList.toggle('is-disabled', !sel);
                     readAll();
+                    bgPaintStates(sel);
                     if (bgPopOpen) {
                         if (!sel || !layers[bgPopIdx]) closeBgPop();
                         else paintBgFields();
@@ -37515,6 +37581,43 @@
             window.__ghPanel = { open: openModal, close: closeModal };
         })();
     </script>
+    <!-- Backgrounds 扇區修復專用樣式：置於檔尾，避免更動 task.md 引用的 14071／15309／24473 行號 -->
+    <style>
+        /* 標題圓點（比照 Size／Typo／Border）：新增圖層或 CSS 規則時點亮 */
+        .st-bg .st-ly__head-title .st-prop-label__dot {
+            width: 5px; height: 5px; border-radius: 50%;
+            background: var(--studio-accent, #2d6cdf);
+            opacity: 0;
+            transition: opacity .15s;
+            display: inline-block;
+            margin-left: 4px;
+            vertical-align: middle;
+        }
+        .st-bg .st-ly__head-title .st-prop-label__dot.is-on { opacity: 1; }
+        /* 扇區通用同步若給標題掛上 .is-set，還原透明底，只留圓點高亮 */
+        .st-ly.st-bg .st-ly__head-title.is-set {
+            background: transparent;
+            color: var(--studio-text-1);
+        }
+        /* Color 列標籤 button.st-prop-label：重置 UA 外觀 */
+        #right-panel-body .st-bg-row-label.st-prop-label {
+            box-sizing: border-box;
+            padding: 3px 7px;
+            border: 0;
+            appearance: none;
+            text-align: left;
+            cursor: default;
+        }
+        /* 高亮規則帶 #right-panel-body（特異度 1,3,0），蓋得過動態注入的 .st-bg-row-label 灰色文字 */
+        #right-panel-body .st-bg-row-label.st-prop-label.is-set {
+            background: color-mix(in srgb, var(--studio-accent, #6d5cf6) 12%, #ffffff);
+            color: var(--studio-accent, #6d5cf6);
+        }
+        #right-panel-body .st-bg-row-label.st-prop-label.is-default {
+            background: var(--studio-hover-strong, rgba(134, 134, 158, .34));
+            color: var(--studio-text-1, #e4e4e7);
+        }
+    </style>
 </body>
 
 </html>
