@@ -14079,23 +14079,30 @@
                否則 :root { text-wrap: balance } 會讓未指定的 text-wrap-mode 被誤判成全域有配置。
                注意：本函式只回答「全域根規則有沒有宣告」，不判斷該屬性是否繼承；
                非繼承屬性（margin／padding／position／text-overflow…）的全域宣告只作用於根元素本身，
-               不會傳給後代，呼叫端（tyTriState）須先按繼承與否分流，再決定要不要查這裡。 */
+               不會傳給後代，呼叫端（tyTriState）須先按繼承與否分流，再決定要不要查這裡。
+               媒體口徑與面板讀值（studioStyleFromRules）一致：只掃「當前裝置鏈」內的規則，
+               否則 @media (max-width:620px) 裡的全域 :root 規則，在桌面裝置下也會被誤算成宣告。 */
             function tyRuleGlobalDeclares(prop) {
                 if (!prop) return false;
                 const cprop = studioCamel(prop);
                 const idx = studioRuleIndex();
-                const all = (idx && idx.all) || [];
-                for (let i = 0; i < all.length; i++) {
-                    const meta = idx.info.get(all[i]);
-                    if (!meta) continue;
-                    const st = meta.style;
-                    const v = st[prop] != null ? st[prop] : st[cprop];
-                    if (v == null) continue;
-                    const sv = String(v).trim();
-                    if (sv === '' || /^initial$/i.test(sv)) continue;
-                    const list = meta.selList || [];
-                    for (let s = 0; s < list.length; s++) {
-                        if (TY_GLOBAL_SEL.test(String(list[s] || '').trim())) return true;
+                const chain = studioMediaChain();
+                for (let ci = 0; ci < chain.length; ci++) {
+                    const bucket = idx.byMedia.get(chain[ci]);
+                    if (!bucket) continue;
+                    const all = bucket.all || [];
+                    for (let i = 0; i < all.length; i++) {
+                        const meta = idx.info.get(all[i]);
+                        if (!meta) continue;
+                        const st = meta.style;
+                        const v = st[prop] != null ? st[prop] : st[cprop];
+                        if (v == null) continue;
+                        const sv = String(v).trim();
+                        if (sv === '' || /^initial$/i.test(sv)) continue;
+                        const list = meta.selList || [];
+                        for (let s = 0; s < list.length; s++) {
+                            if (TY_GLOBAL_SEL.test(String(list[s] || '').trim())) return true;
+                        }
                     }
                 }
                 return false;
@@ -14114,7 +14121,7 @@
                四界偏移／text-overflow／text-decoration* 等「非繼承」屬性，祖先或 :root 設了也不會
                傳給子元素，若照樣查全域＋祖先鏈，會讓任何巢狀元素的 Space／Position 圓點恆亮、
                text-overflow 晶片誤灰——正是「全是預設、圓點恆亮」的假訊號。故非繼承屬性只認自身宣告。
-               清單依 CSS 規格之 inherited 欄位整理，涵蓋本編輯器各扇區用到的屬性與常见繼承屬性。 */
+               清單依 CSS 規格之 inherited 欄位整理，涵蓋本編輯器各扇區用到的屬性與常見繼承屬性。 */
             const TY_INHERITED_PROPS = new Set((
                 'azimuth border-collapse border-spacing caption-side color cursor direction ' +
                 'elevation empty-cells font font-family font-feature-settings font-kerning ' +
@@ -21274,7 +21281,7 @@
                     '  <div class="st-tyadv__body">',
                     '    <div class="st-ly__row st-ly__gtf46fr"><div class="st-ly__label st-prop-label" data-adv-pop="white-space-collapse">White space c…</div><u-combobox class="st-ly__select" data-advprop="white-space-collapse"><u-option value="">Default</u-option><u-option value="collapse">collapse</u-option><u-option value="preserve">preserve</u-option><u-option value="preserve-breaks">preserve-breaks</u-option><u-option value="preserve-spaces">preserve-spaces</u-option><u-option value="break-spaces">break-spaces</u-option></u-combobox></div>',
                     '    <div class="st-ly__row st-ly__gtf46fr"><div class="st-ly__label st-prop-label" data-adv-pop="text-wrap-mode">Text wrap mode</div><u-combobox class="st-ly__select" data-advprop="text-wrap-mode"><u-option value="">Default</u-option><u-option value="wrap">wrap</u-option><u-option value="nowrap">nowrap</u-option></u-combobox></div>',
-                    '    <div class="st-ly__row st-ly__gtf46fr"><div class="st-ly__label st-prop-label" data-adv-pop="text-wrap-style">Text wrap style</div><u-combobox class="st-ly__select" data-advprop="text-wrap-style"><u-option value="">Default</u-option><u-option value="auto">auto</u-option><u-option value="avoid">avoid</u-option><u-option value="balance">balance</u-option><u-option value="stable">stable</u-option><u-option value="pretty">pretty</u-option></u-combobox></div>',
+                    '    <div class="st-ly__row st-ly__gtf46fr"><div class="st-ly__label st-prop-label" data-adv-pop="text-wrap-style">Text wrap style</div><u-combobox class="st-ly__select" data-advprop="text-wrap-style"><u-option value="">Default</u-option><u-option value="auto">auto</u-option><u-option value="balance">balance</u-option><u-option value="stable">stable</u-option><u-option value="pretty">pretty</u-option></u-combobox></div>',
                     '    <div class="st-ly__row st-ly__gtf46fr">',
                     '      <div class="st-ly__label st-prop-label" data-adv-pop="direction">Direction</div>',
                     '      <div class="st-ly__btns" data-advprop="direction">',
