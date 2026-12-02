@@ -4475,6 +4475,7 @@
             height: 16px;
             border-radius: 4px;
             overflow: hidden;
+            cursor: pointer;
             background-color: #d7d7da;
             background-image: linear-gradient(45deg, #a8a8ad 25%, transparent 25%),
                 linear-gradient(-45deg, #a8a8ad 25%, transparent 25%),
@@ -15305,7 +15306,13 @@
                         'border-bottom-left-radius', 'border-bottom-right-radius'
                     ],
                 },
-
+                textshadows: {
+                    title: 'Text shadows',
+                    code: 'text-shadow: none;',
+                    desc: 'Add shadow effect around a text.',
+                    foot: STUDIO_BLOCK_FOOT,
+                    mdn: 'https://developer.mozilla.org/docs/Web/CSS/text-shadows',
+                },
                 backgrounds: {
                     title: 'Backgrounds',
                     code: 'background-image: none;<br>background-color: transparent;<br>background-size: auto;<br>background-position: 0% 0%;<br>background-repeat: repeat;<br>background-attachment: scroll;',
@@ -22794,6 +22801,7 @@
 
                 const listEl = root.querySelector('[data-list]');
                 const emptyEl = root.querySelector('[data-empty]');
+                const headTitleBtn = root.querySelector('.st-ly__head-title');
 
                 /* ---------------- 彈窗骨架 ---------------- */
 
@@ -22820,7 +22828,7 @@
                     '  </div>',
                     '  <div class="st-tp__label">Color</div>',
                     '  <div class="st-tp__color">',
-                    '    <span class="st-tp__sw2" data-swatch><input type="color" class="st-tp__pick" data-f="pick" value="#000000"></span>',
+                    '    <span class="st-tp__sw2" data-swatch title="打開色盤"></span>',
                     '    <input type="text" class="st-tp__ctext" data-f="color" spellcheck="false" value="rgb(0 0 0 / 0.2)">',
                     '  </div>',
                     '  <div class="st-tp__section">',
@@ -22840,7 +22848,6 @@
                 const popY = pop.querySelector('[data-f="y"]');
                 const popBlur = pop.querySelector('[data-f="blur"]');
                 const popColor = pop.querySelector('[data-f="color"]');
-                const popPick = pop.querySelector('[data-f="pick"]');
                 const popSwatch = pop.querySelector('[data-swatch]');
                 const popEd = pop.querySelector('[data-ed]');
                 const popCode = pop.querySelector('[data-code]');
@@ -22947,10 +22954,6 @@
                     const c = probeColor(css);
                     const col = c ? rgbaOf(c) : 'transparent';
                     if (popSwatch) popSwatch.style.setProperty('--c', col);
-                    if (popPick) {
-                        const hex = c ? hexOf(c) : '#000000';
-                        if (popPick.value !== hex) popPick.value = hex;
-                    }
                 }
                 function syncFieldsFromModel() {
                     const sh = model[curIdx];
@@ -23031,6 +23034,10 @@
                         if (curIdx >= model.length) curIdx = model.length - 1;
                     }
                     renderList();
+                    /* 扇區骨架晶片高亮：本扇區任一 text-shadow 有宣告即亮，比照 Transitions 的
+                       model.length > 0 與 Backgrounds 的 bgAnyDeclared 同一口徑；標題只切 .is-set，
+                       不掛圓點 .st-prop-label__dot。 */
+                    if (headTitleBtn) headTitleBtn.classList.toggle('is-set', model.length > 0);
                     if (popOpen && curIdx >= 0 && model[curIdx]) syncFieldsFromModel();
                 }
 
@@ -23081,20 +23088,36 @@
                     });
                 });
 
-                /* Color：原生色盤改 RGB（保留原本的透明度），文字框可輸入任意色值 */
-                popPick.addEventListener('input', () => {
+                /* Color：點色塊開啟共用色盤（比照 Border st-bd__color-swatch 與 Backgrounds
+                   st-cf__swatch：初值取這條陰影目前的顏色、可調 alpha），確定後寫回顏色，
+                   並即時同步 Code 區顯示；文字框仍可輸入任意色值。 */
+                popSwatch.addEventListener('click', e => {
+                    e.preventDefault(); e.stopPropagation();
                     const sh = model[curIdx];
                     if (!sh) return;
-                    const old = probeColor(sh.color);
-                    const a = old ? old.a : 1;
-                    const next = probeColor(popPick.value) || { r: 0, g: 0, b: 0, a: 1 };
-                    const txt = a < 1
-                        ? 'rgb(' + next.r + ' ' + next.g + ' ' + next.b + ' / ' + (Math.round(a * 100) / 100) + ')'
-                        : hexOf(next);
-                    sh.color = txt;
-                    if (document.activeElement !== popColor) popColor.value = txt;
-                    paintSwatch(txt);
-                    applyModel(true);
+                    if (!window.StudioColorPicker) return;
+                    /* 比照 Backgrounds st-cf__swatch：解析後 alpha<=0（'transparent' 這類）不可直接
+                       當初值 —— 色盤的 alpha 會沿用初值，之後每次 commit 都帶 alpha=0，選了色等於
+                       寫成整塊全透明，看起來就是「色盤顏色改不進去」，故回退 #000000。 */
+                    const pc = probeColor(sh.color);
+                    const cur = (pc && pc.a > 0) ? String(sh.color || '').trim() : '#000000';
+                    /* open() 內會先 render() 一次並觸發 onConfirm（帶初值），那是「只開色盤就
+                       寫入」的副作用（比照 Backgrounds st-cf__swatch），故略過第一次回呼，
+                       等使用者真正拖曳／輸入後才寫入。 */
+                    let cpFirstCommit = true;
+                    StudioColorPicker.open({
+                        anchor: popSwatch,
+                        value: cur,
+                        onConfirm: (rgbStr) => {
+                            if (cpFirstCommit) { cpFirstCommit = false; return; }
+                            const t = model[curIdx];
+                            if (!t) return;
+                            t.color = rgbStr;
+                            if (document.activeElement !== popColor) popColor.value = rgbStr;
+                            paintSwatch(rgbStr);
+                            applyModel(true);
+                        }
+                    });
                 });
                 popColor.addEventListener('change', () => {
                     const sh = model[curIdx];
