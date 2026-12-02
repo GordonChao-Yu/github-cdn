@@ -15312,10 +15312,19 @@
                     desc: 'Add one or more backgrounds to the instance such as a color, image, or gradient.',
                     foot: STUDIO_BLOCK_FOOT,
                     mdn: 'https://developer.mozilla.org/docs/Web/CSS/background',
+                    /* Reset value 的清除清单＝本扇区实际会写入的属性。
+                       面板的 writeAll() 写入的是「长属性」版本
+                       （background-position-x／-y、background-repeat-x／-y、background-blend-mode），
+                       扇区圆点的判据 BG_STATE_PROPS 也以这些长属性为准；
+                       若此处只列简写（background-position／background-repeat），
+                       新增背景图层后这些长属性会残留 → 判据仍视为「已配置」，
+                       点了 Reset value 扇区圆点也不会熄灭。长短属性一并列出，两处才同口径。 */
                     props: [
                         'background-image', 'background-color', 'background-size',
                         'background-position', 'background-repeat', 'background-attachment',
-                        'background-origin', 'background-clip'
+                        'background-origin', 'background-clip',
+                        'background-position-x', 'background-position-y',
+                        'background-repeat-x', 'background-repeat-y', 'background-blend-mode'
                     ],
                 },
                 boxshadows: {
@@ -24421,7 +24430,11 @@
                         rx: 'backgroundRepeatX', ry: 'backgroundRepeatY',
                         attach: 'backgroundAttachment', origin: 'backgroundOrigin',
                         clip: 'backgroundClip', blend: 'backgroundBlendMode',
-                        img: 'backgroundImage'
+                        /* color 一定要映射到 backgroundColor：少了这一笔，
+                           read('color') 会退回读 CSS 的文字色 color，
+                           于是 bgColor 永远是空值（色票/输入框不显示目前背景色，
+                           之后任何一次 writeAll 还会把已写入的背景色一起抹掉）。 */
+                        color: 'backgroundColor', img: 'backgroundImage'
                     };
                     return studioEffProp(sel, map[key] || key);
                 }
@@ -24434,7 +24447,10 @@
                         rx: 'backgroundRepeatX', ry: 'backgroundRepeatY',
                         attach: 'backgroundAttachment', origin: 'backgroundOrigin',
                         clip: 'backgroundClip', blend: 'backgroundBlendMode',
-                        color: 'backgroundColor', img: 'backgroundImage'
+                        /* 面板以 PROP_COLOR（kebab）直接写入，也要归到 camel 的 backgroundColor，
+                           与 Color 输入框路径同口径，避免元素上同时留下两份别名值。 */
+                        color: 'backgroundColor', 'background-color': 'backgroundColor',
+                        img: 'backgroundImage'
                     };
                     const cssKey = map[key] || key;
                     delete st[cssKey]; delete st[cssKey.toLowerCase()];
@@ -24488,7 +24504,9 @@
                 const colorInput = root.querySelector('[data-bg="color-input"]');
                 const colorMenu = root.querySelector('[data-bg="color-menu"]');
                 const colorField = root.querySelector('[data-bg="color-field"]');
-                const colorLabel = root.querySelector('[data-bg="color-label"]');
+                /* 骨架的属性名是 data-bg-label="color"（不是 data-bg），
+                       选择器写错会拿到 null，Color 标签的说明框与三态高亮就全都不生效。 */
+                const colorLabel = root.querySelector('[data-bg-label="color"]');
                 const headTitleBtn = root.querySelector('.st-ly__head-title');
                 const headDot = headTitleBtn ? headTitleBtn.querySelector('.st-prop-label__dot') : null;
 
@@ -25329,12 +25347,23 @@
                     /* 初值取「使用者宣告」的 background-color（與 14071 行三態判據同口徑的
                        studioDeclVal，含 class 規則、濾掉 initial 佔位），不再用會被重繪洗掉的 bgColor */
                     const sel = editor.getSelected();
-                    const cur = String(sel ? studioDeclVal(sel, PROP_COLOR) : '').trim() || '#000000';
+                    const rawCur = String(sel ? studioDeclVal(sel, PROP_COLOR) : '').trim();
+                    /* 比照 Border st-bd__color-swatch：解析後 alpha<=0（'transparent'、
+                       rgba(0 0 0 / 0) 这类）不可直接当初值 —— 色盘的 alpha 会沿用初值，
+                       之后每次 commit 都带 alpha=0，选了色等于写成一整块全透明，
+                       看起来就是「色盘颜色改不进去」，故回退 #000000。 */
+                    const pc = probeColor(rawCur);
+                    const cur = (pc && pc.a > 0) ? rawCur : '#000000';
+                    /* open() 内会先 render() 一次并触发 onConfirm（带初值），那是「只开色盘
+                       就写入」的副作用；背景色一写就看得见（Border 因 border-style:none 不显），
+                       故略过第一次回呼，等使用者真正拖曳／输入后才写入。 */
+                    let cpFirstCommit = true;
                     StudioColorPicker.open({
                         anchor: colorSwatch,
                         value: cur,
                         onConfirm: (rgbStr) => {
-                            /* 比照 Border：色盤回傳的 rgb()/rgba() 直接寫入，不做二次解析 */
+                            if (cpFirstCommit) { cpFirstCommit = false; return; }
+                            /* 比照 Border：色盘回传的 rgb()/rgba() 直接写入，不做二次解析 */
                             write(PROP_COLOR, rgbStr);
                             bgColor = rgbStr;
                             paint();
