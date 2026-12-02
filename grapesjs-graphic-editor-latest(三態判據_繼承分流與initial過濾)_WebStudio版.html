@@ -21615,13 +21615,18 @@
                 }
                 function tyOpenMenu() { tyRenderMenu(colorText.value); colorMenu.style.display = ''; }
                 function tyCloseMenu() { colorMenu.style.display = 'none'; }
-                function tyCommit(raw) {
+                /* ---- 文字顏色提交（比照 Border 扇區 st-bd__color-swatch 的寫入流程） ----
+                   ⚠️ 名稱必須與下方 Size／Height／Spacing 的 tyCommit(k) 錯開：
+                   兩個函式宣告同名時，後者會因 hoisting 覆蓋前者。舊版色票／
+                   命名色選單／輸入框都呼叫 tyCommit(rgbStr)，實際卻跑進「提交字級欄位」
+                   的版本，tyInputOf('rgb(...)') 取不到元素直接回傳 false，
+                   color 完全沒寫進 style —— 這正是色盤改色無效的原因。
+                   現在獨立為 tyCommitColor：正規化後寫入，呼叫端一律 paint() 重繪。 */
+                function tyCommitColor(raw) {
                     const v = String(raw || '').trim();
-                    if (v === '') { write('color', ''); }
-                    else {
-                        const rgb = tyNormRgb(v);
-                        write('color', rgb || v);
-                    }
+                    if (v === '') { write('color', ''); return; }
+                    const rgb = tyNormRgb(v);
+                    write('color', rgb || v);
                 }
 
                 function camel(p) {
@@ -21699,9 +21704,9 @@
 
                 /* ---- Size / Height / Spacing：可比照 Border width 的數字＋關鍵字雙模式 ---- */
                 const TY_UNITS = {
-                    size: ['rem', 'px'],
+                    size: ['em', 'rem', 'px', '%', 'svh', 'svw', 'lvh', 'lvw', 'ch'],
                     height: [''],
-                    spacing: ['em', 'px'],
+                    spacing: ['em', 'rem', 'px', '%', 'svh', 'svw', 'lvh', 'lvw', 'ch'],
                 };
                 const TY_KW = {
                     size: ['initial', 'inherit', 'large', 'larger', 'medium', 'small', 'smaller', 'unset', 'x-large', 'x-small', 'xx-large', 'xx-small', 'xxx-large'],
@@ -21915,6 +21920,22 @@
                     paint();
                 });
 
+                /* Color 晶片三態（套用 14071 行起「以使用者規則為準」的三態判據）：
+                   · 'set'       → 自身宣告（inline／命中該元素的規則）→ .is-set 紫字淡底
+                   · 'inherited' → :root/html/body 或祖先規則沿繼承鏈提供 → .is-default 灰底
+                   · ''          → 使用者沒配置 → 兩者皆移除（透明）
+                   與進階排版晶片、扇區標題圓點同口徑；原本只靠 studioSyncPropStates
+                   的雙態 is-set，會漏掉「color 由全域／祖先規則提供」的灰底狀態。
+                   配色由 #right-panel-body .st-prop-label.is-set / .is-default 負責
+                   （特異度 1,2,0，蓋過面板層級 1,1,0 的文字色設定），紫／灰皆能正常顯示。 */
+                function tyPaintColorLabel(sel) {
+                    const lbl = root.querySelector('[data-ty-label="color"]');
+                    if (!lbl) return;
+                    const tri = sel ? tyTriState(sel, 'color') : '';
+                    lbl.classList.toggle('is-set', tri === 'set');
+                    lbl.classList.toggle('is-default', tri === 'inherited');
+                }
+
                 function paint() {
                     const sel = editor.getSelected();
                     root.classList.toggle('is-disabled', !sel);
@@ -21955,7 +21976,10 @@
                     tyPaintTrio('size');
                     tyPaintTrio('height');
                     tyPaintTrio('spacing');
-                    const col = read('color');
+                    /* 顏色讀值與 14071 行起的三態判據同口徑：studioDeclVal 為 inline 優先、
+                       回退命中該元素的使用者規則、並濾掉解析器補的 initial 佔位值。
+                       只讀 inline 會讓 class 規則上的 color 標籤亮了、輸入框卻空白、色票發黑。 */
+                    const col = sel ? String(studioDeclVal(sel, 'color') || '').trim() : '';
                     colorText.value = col;
                     tyPaintSwatch(col || '#000000');
                     /* 控件按键高亮規則（與 Grid child／Flex child 同一套雙態模型）：
@@ -22079,6 +22103,9 @@
                         }
                     });
                     famPaint();
+                    /* Color 標籤三態排在 famPaint()（內含 studioSyncPropStates）之後，
+                       由 tyPaintColorLabel 以 tyTriState 覆寫 is-set／is-default。 */
+                    tyPaintColorLabel(sel);
                     /* 扇區標題圓點：與晶片同口徑（以使用者規則為準的三態）——
                        任一 Typo 相關屬性只要「元素自身宣告」或「使用者規則沿繼承鏈提供」
                        就點亮；使用者完全沒配置（只剩框架／瀏覽器預設）時熄滅。
@@ -22229,21 +22256,26 @@
                         paint();
                     });
                 });
-                /* 色块点击 → IIFE 色盘 */
+                /* 色块点击 → IIFE 色盘（比照 Border st-bd__color-swatch：
+                   初值取「使用者宣告」的 color，確定後直接寫入回傳的 rgb()/rgba()，再 paint()） */
                 colorSwatch.addEventListener('click', e => {
                     e.preventDefault(); e.stopPropagation();
                     if (!window.StudioColorPicker) return;
-                    const cur = String(read('color') || '').trim() || '#000';
+                    const cur = String(studioDeclVal(editor.getSelected(), 'color') || '').trim() || '#000';
                     StudioColorPicker.open({
                         anchor: colorSwatch,
                         value: cur,
-                        onConfirm: (rgbStr) => { tyCommit(rgbStr); paint(); }
+                        onConfirm: (rgbStr) => {
+                            /* 色盤回傳值已是正規化 rgb()/rgba()，直接寫入 color，不再二次解析 */
+                            write('color', rgbStr);
+                            paint();
+                        }
                     });
                 });
                 /* 输入框事件：change/blur 提交，focus 展开命名色选单 */
                 colorText.addEventListener('focus', () => tyOpenMenu());
                 colorText.addEventListener('input', () => { tyRenderMenu(colorText.value); colorMenu.style.display = ''; });
-                colorText.addEventListener('change', () => { tyCommit(colorText.value); tyCloseMenu(); paint(); });
+                colorText.addEventListener('change', () => { tyCommitColor(colorText.value); tyCloseMenu(); paint(); });
                 colorText.addEventListener('blur', () => {
                     setTimeout(() => { if (!colorMenu.contains(document.activeElement)) tyCloseMenu(); }, 120);
                 });
@@ -22258,7 +22290,8 @@
                     const name = it.getAttribute('data-name');
                     const rgb = tyNormRgb(name);
                     colorText.value = name;
-                    tyCommit(rgb || name); tyCloseMenu(); paint();
+                    /* 比照 Border 的 .st-bd__color-item：命名色正規化後直接寫入 color */
+                    write('color', rgb || name); tyCloseMenu(); paint();
                 });
                 document.addEventListener('mousedown', e => {
                     if (colorMenu.style.display === 'none') return;
