@@ -14532,13 +14532,17 @@
                 display: {
                     title: 'Display',
                     prop: 'display',
-                    code: 'display: block;',
+                    code: 'display: inline;',
                     desc: 'Determines how an element is rendered on the page.',
                     foot: STUDIO_BLOCK_FOOT,
                     mdn: 'https://developer.mozilla.org/docs/Web/CSS/display',
-                    /* 區塊的「CSS initial value」就是 display: block，
-                       值與初始值相同時視為未設定（不高亮、Popover 也不附 Reset value）。 */
-                    isSet: v => !!v && v !== 'block',
+                    /* display 的 CSS initial value 是 inline（不是 block；block 只是 div／p／h1
+                       等塊級標籤的 UA stylesheet 預設，且按標籤各異：span→inline、li→list-item…）。
+                       readDisplay 只讀宣告，值出現時必為使用者真實宣告（inline／class 規則），
+                       一律視為已設定——明確宣告 display:block 也是使用者意圖，比照本檔
+                       「宣告 none＝有規則→高亮」的原則，不再以 v !== 'block' 排除。
+                       與 Align／Justify／Order 的 isSet 同口徑。 */
+                    isSet: v => !!v,
                     reset: () => studioClearProps(['display']),
                 },
                 position: {
@@ -15311,7 +15315,12 @@
                     code: 'text-shadow: none;',
                     desc: 'Add shadow effect around a text.',
                     foot: STUDIO_BLOCK_FOOT,
-                    mdn: 'https://developer.mozilla.org/docs/Web/CSS/text-shadows',
+                    mdn: 'https://developer.mozilla.org/docs/Web/CSS/text-shadow',
+                    /* 判據 studioSectorIsSet() 會讀 d.props；缺這個欄位時
+                       studioSectorIsSet('textshadows') 會拋 TypeError（Cannot read
+                       properties of undefined），連帶讓標題晶片 Popover 的內容產生器
+                       （getReset）整個中斷，彈層就再也顯示不出來（＝Popover 形同未實作）。 */
+                    props: ['text-shadow'],
                 },
                 backgrounds: {
                     title: 'Backgrounds',
@@ -15378,6 +15387,11 @@
                    扇區內標籤、Popover 的 Reset value 完全一致（比照 Transitions 扇區）。 */
                 if (key === 'backgrounds' && typeof window.__stBgSectorIsSet === 'function') {
                     return !!window.__stBgSectorIsSet();
+                }
+                /* Text shadows 扇區：判據同樣改與扇區自身同口徑（window.__stTsSectorIsSet），
+                   否則 studioSyncSectorStates() 會用「只看 inline」的舊判據把標題高亮蓋掉。 */
+                if (key === 'textshadows' && typeof window.__stTsSectorIsSet === 'function') {
+                    return !!window.__stTsSectorIsSet();
                 }
                 const d = STUDIO_SECTOR_DOC[key];
                 const sel = editor.getSelected();
@@ -16090,7 +16104,6 @@
                     '  <div class="st-ly__row st-ly-gtf12fr">',
                     '    ' + studioBlockHTML('display', 'display'),
                     '    <u-combobox class="st-ly__select" data-prop="display" placeholder="Default">',
-                    '      <u-option value="">Default</u-option>',
                     '      <u-option value="block">Block</u-option>',
                     '      <u-option value="flex">Flex</u-option>',
                     '      <u-option value="inline">Inline</u-option>',
@@ -17710,10 +17723,18 @@
                     const sel = editor.getSelected();
                     root.classList.toggle('is-disabled', !sel);
                     const display = readDisplay();
-                    displaySel.value = display;
-                    /* 值非預設時，只讓 Display 標籤按鍵（<button data-blk="display">）高亮；
-                       右側下拉控件不高亮（比照 Transitions 扇區標題鈕的 .is-set） */
-                    const dispSet = STUDIO_BLOCKS.display.isSet(String(display || '').trim());
+                    /* 靜默同步下拉顯示：u-combobox 的 value setter 會派發 change，
+                       進而把讀到的值（含 class 規則上的 display）寫成元素自己的 inline 宣告，
+                       等於面板自己製造「own」並污染樣式。改用 _selectValue(...,{silent:true})
+                       只更新顯示、不派發事件（與 Typo 進階排版浮層同一套防護）。 */
+                    if (typeof displaySel._selectValue === 'function') displaySel._selectValue(display, { silent: true });
+                    else displaySel.value = display;
+                    /* 高亮判據統一走 tyTriState：display 非繼承屬性，經繼承分流後只認
+                       「元素自身宣告」（inline／命中規則）→ .is-set；無宣告 → 透明，
+                       不會出現灰態（祖先／全域的 display 規則不傳給後代）。
+                       只讓 Display 標籤按鍵（<button data-blk="display">）高亮；
+                       右側下拉控件不高亮（比照 Transitions 扇區標題鈕的 .is-set）。 */
+                    const dispSet = !!sel && tyTriState(sel, 'display') === 'set';
                     studioPaintBlock(root, 'display', dispSet);
                     const showFlex = isFlex(display);
                     const isGrid = display === 'grid';
@@ -22683,10 +22704,13 @@
                     /* inset 是關鍵字不是顏色，要單獨記下來才不會被誤認成色值 */
                     let inset = false;
                     if (toks.length && toks[0].toLowerCase() === 'inset') { inset = true; toks.shift(); }
+                    /* text-shadow 的文法允許色值寫在長度前面（例如 rgba(0, 0, 0, .2) 0px 2px 5px），
+                       不能假設「色值一定在後面」；一律把長度 token 依序收成 x / y / blur，
+                       其餘 token 併成色值。 */
                     const lens = [], rest = [];
                     for (let i = 0; i < toks.length; i++) {
                         const t = toks[i];
-                        if (lens.length < 3 && !rest.length && LEN_RE.test(t)) lens.push(t);
+                        if (lens.length < 3 && LEN_RE.test(t)) lens.push(t);
                         else rest.push(t);
                     }
                     return {
@@ -23024,12 +23048,19 @@
                     root.classList.toggle('is-disabled', !sel);
                     const sid = sel ? String(sel.getId ? sel.getId() : '') : '';
                     if (sid !== lastSelId) {
-                        /* 切換元件：彈窗跟著收掉，避免改到別人的規則 */
+                        /* 切換元件：彈窗跟著收掉，避免改到別人的規則。
+                           lastWritten 記的是「上一次寫回元件的字串」，只在同一顆元件內
+                           才有意義；跨元件沿用時，若切到值字串剛好相同的元件，會被誤判成
+                           「自己寫的」而跳過重新解析 → 元素明明已寫入 text-shadow，
+                           扇區卻顯示「尚未新增」。切換時一併清掉，強制重讀。 */
                         lastSelId = sid;
                         if (popOpen) closePop();
+                        lastWritten = null;
                     }
                     const raw = readProp();
-                    if (raw !== lastWritten) {
+                    /* 除了「值被外部改過」，再補一道保險：值非空但清單是空的
+                       （例如剛被切走的元件把 model 清空了）也強制重新解析。 */
+                    if (raw !== lastWritten || (raw && !model.length)) {
                         model = parseList(raw);
                         if (curIdx >= model.length) curIdx = model.length - 1;
                     }
@@ -23178,6 +23209,10 @@
                     if (!popOpen) return;
                     if (pop.contains(e.target)) return;
                     if (root.contains(e.target)) return;
+                    /* 共用色盤（StudioColorPicker，.studio-cp）與其提示吐司（.studio-cp-toast）
+                       掛在 body 下、不在 pop 內；在色盤上拖曳／點選時 mousedown 會落在這裡，
+                       若當成「點到外面」就會把文字陰影編輯框關掉。此處比照操作色盤時不關窗。 */
+                    if (e.target.closest && e.target.closest('.studio-cp, .studio-cp-toast')) return;
                     closePop();
                 });
                 document.addEventListener('keydown', e => {
@@ -23189,6 +23224,18 @@
                     const row = root.querySelector('[data-idx="' + curIdx + '"]');
                     if (row) placePop(row);
                 });
+
+                /* 扇區標題晶片高亮的對外判據：studioSectorIsSet() 會呼叫它，
+                   與 Backgrounds 的 window.__stBgSectorIsSet 同一個模式。 */
+                window.__stTsSectorIsSet = function () { return model.length > 0; };
+
+                /* 扇區標題晶片的懸浮說明框：全域的 studioAutoBindPlusSectors 會先把
+                   __stSectorBound 設成 true 才呼叫 studioBindSectorPop，後者一進門就
+                   return，Popover 因此從未建立；故比照 Backgrounds / Typography 扇區的作法，
+                   在掛載時直接綁定（同一顆按鈕以 __stSectorBound 去重，不會重複綁）。 */
+                if (headTitleBtn && typeof studioBindSectorPop === 'function') {
+                    studioBindSectorPop(headTitleBtn, 'textshadows');
+                }
 
                 editor.on('component:selected', paint);
                 editor.on('component:deselected', paint);
