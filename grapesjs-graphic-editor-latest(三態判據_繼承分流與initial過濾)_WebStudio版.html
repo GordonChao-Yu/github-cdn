@@ -14827,14 +14827,14 @@
                        宣告了就算「已套用」（連 border-style: none 也是一條規則）→ 需要 Reset value */
                     declaredProps: ['border-style', 'border-top-style', 'border-right-style', 'border-bottom-style', 'border-left-style'],
                     initial: 'none',
-                    desc: 'Sets the line style of the border (solid, dashed, dotted ...). No style = no border.',
+                    desc: 'Controls the style of the border of a block-level element.',
                     foot: STUDIO_BLOCK_FOOT,
                     mdn: 'https://developer.mozilla.org/docs/Web/CSS/border-style',
                     values: {
-                        'none': { code: 'border-style: none;', desc: 'No border is drawn.' },
-                        'solid': { code: 'border-style: solid;', desc: 'A single solid line is drawn.' },
-                        'dashed': { code: 'border-style: dashed;', desc: 'The border is drawn as a series of dashes.' },
-                        'dotted': { code: 'border-style: dotted;', desc: 'The border is drawn as a series of dots.' },
+                        'none': { code: 'border-top-style: none;<br>border-right-style: none;<br>border-left-style: none;<br>border-bottom-style: none;', desc: 'Disables all borders.' },
+                        'solid': { code: 'border-top-style: solid;<br>border-right-style: solid;<br>border-left-style: solid;<br>border-bottom-style: solid;', desc: 'Solid border.' },
+                        'dashed': { code: 'border-top-style: dashed;<br>border-right-style: dashed;<br>border-left-style: dashed;<br>border-bottom-style: dashed;', desc: 'Dashed border.' },
+                        'dotted': { code: 'border-top-style: dotted;<br>border-right-style: dotted;<br>border-left-style: dotted;<br>border-bottom-style: dotted;', desc: 'Dot-style border.' },
                     },
                     reset: () => studioClearProps(['border-style', 'border-top-style', 'border-right-style', 'border-bottom-style', 'border-left-style']),
                 },
@@ -15366,6 +15366,12 @@
 
             /* 扇區內是否已宣告任何屬性（＝該扇區「已設定值」） */
             function studioSectorIsSet(key) {
+                /* Backgrounds 扇區：判據改與扇區自身的 tyTriState 三態同口徑
+                   （見 window.__stBgSectorIsSet），標題晶片高亮才會與
+                   扇區內標籤、Popover 的 Reset value 完全一致（比照 Transitions 扇區）。 */
+                if (key === 'backgrounds' && typeof window.__stBgSectorIsSet === 'function') {
+                    return !!window.__stBgSectorIsSet();
+                }
                 const d = STUDIO_SECTOR_DOC[key];
                 const sel = editor.getSelected();
                 if (!d || !sel) return false;
@@ -15482,7 +15488,7 @@
                 'right':             { title: 'Right',         code: 'right: auto;',              desc: 'Distance from the right edge of the containing block.',               mdn: 'https://developer.mozilla.org/docs/Web/CSS/right', init: 'auto', defaults: ['auto'] },
                 'bottom':            { title: 'Bottom',        code: 'bottom: auto;',             desc: 'Distance from the bottom edge of the containing block.',              mdn: 'https://developer.mozilla.org/docs/Web/CSS/bottom', init: 'auto', defaults: ['auto'] },
                 'left':              { title: 'Left',          code: 'left: auto;',               desc: 'Distance from the left edge of the containing block.',                mdn: 'https://developer.mozilla.org/docs/Web/CSS/left', init: 'auto', defaults: ['auto'] },
-                'border-style':      { title: 'Style',         code: 'border-style: none;',       desc: 'The line style of the border (solid, dashed, dotted ...). No style = no border.', mdn: 'https://developer.mozilla.org/docs/Web/CSS/border-style', init: 'none', defaults: [''],
+                'border-style':      { title: 'Style',         code: 'border-top-style: none;<br>border-right-style: none;<br>border-left-style: none;<br>border-bottom-style: none;',       desc: 'Controls the style of the border of a block-level element.', mdn: 'https://developer.mozilla.org/docs/Web/CSS/border-style', init: 'none', defaults: [''],
                     /* 簡寫與四邊長屬性是同一條規則 → Reset value 一次全清；
                        宣告就算套用（連 border-style: none 也是一條規則）→ 晶片會亮 */
                     props: ['border-style', 'border-top-style', 'border-right-style', 'border-bottom-style', 'border-left-style'] },
@@ -24475,7 +24481,7 @@
                     '  <button type="button" class="st-ly__head st-align-center st-justify-flex-start st-flex-nowrap st-direction-row" aria-label="收合/展開 Backgrounds">',
                     ICO.chev,
                     '  </button>',
-                    '  <button type="button" class="st-ly__head-title">Backgrounds<span class="st-prop-label__dot"></span></button>',
+                    '  <button type="button" class="st-ly__head-title">Backgrounds</button>',
                     '  <div class="st-ly__addDiv">',
                     '    <button type="button" class="st-tr__add st-bg__add" data-act="add" title="新增背景圖層" aria-label="新增背景圖層">',
                     ICO.plus,
@@ -24508,7 +24514,6 @@
                        选择器写错会拿到 null，Color 标签的说明框与三态高亮就全都不生效。 */
                 const colorLabel = root.querySelector('[data-bg-label="color"]');
                 const headTitleBtn = root.querySelector('.st-ly__head-title');
-                const headDot = headTitleBtn ? headTitleBtn.querySelector('.st-prop-label__dot') : null;
 
                 /* ---------- Popover 標籤懸浮說明框（15309 行 STUDIO_SECTOR_DOC.backgrounds） ----------
                    原骨架只靠 1 秒後的全域自動掃描綁標題；這裡掛載完成立即綁定，
@@ -24600,7 +24605,7 @@
                 }
 
                 function writeAll() {
-                    /* 先把每一層的值全部算好，再一次���寫入。
+                    /* 先把每一層的值全部算好，再一次寫入。
                        每次 setStyle 都會觸發 styleUpdate → readAll() 重建 layers 陣列，
                        若邊算邊寫，後面的欄位會拿到「重建後的舊資料」（例如位置被還原成 0%）。 */
                     const xArr = layers.map(l => {
@@ -25433,6 +25438,15 @@
                     'background-position-x', 'background-position-y',
                     'background-repeat-x', 'background-repeat-y', 'background-blend-mode'
                 ];
+                /* 扇區「已設定值」判據：任一背景屬性有使用者宣告（三態非空）。
+                   與 studioSectorIsSet 共用同一結果，標題晶片高亮與 Popover 的
+                   Reset value 才會同口徑（比照 Transitions 扇區 model.length > 0）。 */
+                function bgAnyDeclared() {
+                    const sel = editor.getSelected();
+                    return !!(sel && BG_STATE_PROPS.some(p => tyTriState(sel, p) !== ''));
+                }
+                window.__stBgSectorIsSet = bgAnyDeclared;
+
                 function bgPaintStates(sel) {
                     /* background-color 是非繼承屬性：tyTriState 只認元素自身宣告
                        （inline／命中該元素的使用者規則），:root／祖先規則不會誤亮；
@@ -25442,9 +25456,11 @@
                         colorLabel.classList.toggle('is-set', tri === 'set');
                         colorLabel.classList.toggle('is-default', tri === 'inherited');
                     }
-                    /* 標題圓點：任一背景屬性有使用者宣告就點亮（含新增圖層與新增 CSS 規則） */
-                    const anySet = !!(sel && BG_STATE_PROPS.some(p => tyTriState(sel, p) !== ''));
-                    if (headDot) headDot.classList.toggle('is-on', anySet);
+                    /* 扇區標題：比照 Transitions 扇區只切 .is-set（晶片高亮：主色文字＋淡色底），
+                       不再使用圓點 .st-prop-label__dot。
+                       任一背景屬性有使用者宣告即高亮（含新增圖層與新增 CSS 規則）。 */
+                    const anySet = bgAnyDeclared();
+                    if (headTitleBtn) headTitleBtn.classList.toggle('is-set', anySet);
                 }
 
                 /* 全局事件监听 */
@@ -37612,21 +37628,12 @@
     </script>
     <!-- Backgrounds 扇區修復專用樣式：置於檔尾，避免更動 task.md 引用的 14071／15309／24473 行號 -->
     <style>
-        /* 標題圓點（比照 Size／Typo／Border）：新增圖層或 CSS 規則時點亮 */
-        .st-bg .st-ly__head-title .st-prop-label__dot {
-            width: 5px; height: 5px; border-radius: 50%;
-            background: var(--studio-accent, #2d6cdf);
-            opacity: 0;
-            transition: opacity .15s;
-            display: inline-block;
-            margin-left: 4px;
-            vertical-align: middle;
-        }
-        .st-bg .st-ly__head-title .st-prop-label__dot.is-on { opacity: 1; }
-        /* 扇區通用同步若給標題掛上 .is-set，還原透明底，只留圓點高亮 */
-        .st-ly.st-bg .st-ly__head-title.is-set {
-            background: transparent;
-            color: var(--studio-text-1);
+        /* 扇區標題高亮：比照 Transitions 扇區，統一走「晶片高亮」——
+           扇區內任一背景屬性有宣告時，標題文字轉主色並加 12% 淡色底，
+           不再使用圓點 .st-prop-label__dot。 */
+        .st-bg .st-ly__head-title.is-set {
+            background: color-mix(in srgb, var(--studio-accent, #6d5cf6) 12%, #ffffff);
+            color: var(--studio-accent, #6d5cf6);
         }
         /* Color 列標籤 button.st-prop-label：重置 UA 外觀 */
         #right-panel-body .st-bg-row-label.st-prop-label {
