@@ -6567,6 +6567,26 @@
             background: transparent;
             color: var(--studio-text-1);
         }
+        /* Border 扇區標題旁的狀態圓點（作法比照 Size／Space／Position／Typo 扇區）：
+           標籤晶片不再帶圓點，高亮改由標籤按鍵 .is-set 呈現，圓點統一移到扇區標題
+           .st-ly__head-title；扇區內任一屬性有宣告值或 Style 按鍵 .is-on 時點亮。
+           標題本身不加 .is-set 類名，只保留圓點高亮，不出現文字顏色與淡色底。 */
+        .st-bd .st-ly__head-title .st-prop-label__dot {
+            width: 5px; height: 5px; border-radius: 50%;
+            background: var(--studio-accent, #2d6cdf);
+            opacity: 0;
+            transition: opacity .15s;
+            display: inline-block;
+            margin-left: 4px;
+            vertical-align: middle;
+        }
+        .st-bd .st-ly__head-title .st-prop-label__dot.is-on { opacity: 1; }
+        /* Border 扇區標題：扇區通用同步若仍給標題掛上 .is-set，
+           在本扇區內也還原成透明底與一般文字色，只留圓點高亮（比照 Size／Typo 扇區）。 */
+        .st-ly.st-bd .st-ly__head-title.is-set {
+            background: transparent;
+            color: var(--studio-text-1);
+        }
         /* Size 扇區：七個欄位標籤晶片已設定值時的高亮（圓點移除後改由標籤本身呈現）。
            樣式與配色沿用原檔既有寫法 —— #right-panel-body .st-ly__label--btn.is-set /
            .st-advTF__label.is-set / .st-tr__head > .st-ly__head-title.is-set，
@@ -14353,21 +14373,91 @@
                 const v = sel ? String(studioEffProp(sel, prop) || '').trim().toLowerCase() : '';
                 studioSetKwMenuMark(prop, v);
             }
+            /* 從「命中這個元件的樣式規則」移除屬性宣告。
+               為什麼需要這一層：面板的讀值口徑是「inline ＋ 命中該元件的樣式規則」
+               （studioEffProp / studioDeclVal），但 Reset value 原本只刪元素自己的
+               inline style —— 值若來自 class 規則（Style Manager／CSS 規則面板設定），
+               inline 根本沒有這個 key，刪了等於沒刪：
+               面板值不變、晶片仍亮、規則不動 → Reset value 完全沒作用。
+               這裡把規則裡的同名宣告一併移除，Reset value 才真的還原成 CSS 初始值。
+               與讀值同一口徑：同一條媒體鏈、同一套選擇器比對（id > class > tag），
+               只動「真的命中這個元件」的規則；整條規則清空了就一併刪掉，避免留下空規則。 */
+            function studioClearPropsFromRules(comp, props) {
+                const list = (props || []).filter(Boolean);
+                if (!comp || !list.length) return;
+                let touched = false;
+                try {
+                    const ctx = studioRuleCtx(comp);
+                    const idx = studioRuleIndex();
+                    const chain = studioMediaChain();
+                    const seen = new Set();
+                    for (let ci = 0; ci < chain.length; ci++) {
+                        const bucket = idx.byMedia.get(chain[ci]);
+                        if (!bucket) continue;
+                        const cands = studioRuleCandidates(bucket, ctx);
+                        for (let i = 0; i < cands.length; i++) {
+                            const rule = cands[i];
+                            if (!rule || seen.has(rule)) continue;
+                            seen.add(rule);
+                            const meta = idx.info.get(rule);
+                            if (!meta) continue;
+                            /* 只動「真的命中這個元件」的規則（與讀值同一套比對） */
+                            let hit = 0;
+                            const selList = meta.selList || [];
+                            for (let s = 0; s < selList.length; s++) {
+                                const h = studioSelectorSpec(selList[s], ctx);
+                                if (h > hit) hit = h;
+                            }
+                            if (!hit) continue;
+                            const cur = studioRuleStyle(rule) || {};
+                            const next = Object.assign({}, cur);
+                            let changed = false;
+                            list.forEach(p => {
+                                const camel = p.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
+                                if (next[p] !== undefined) { delete next[p]; changed = true; }
+                                if (next[camel] !== undefined) { delete next[camel]; changed = true; }
+                            });
+                            if (!changed) continue;
+                            touched = true;
+                            try {
+                                if (!Object.keys(next).length && editor.Css && editor.Css.remove) {
+                                    editor.Css.remove(rule);        /* 整條規則沒東西了 → 刪掉 */
+                                } else if (typeof rule.setStyle === 'function') {
+                                    rule.setStyle(next);           /* 保留規則裡其他屬性 */
+                                } else {
+                                    list.forEach(p => { try { rule.removeStyle(p); } catch (e) {} });
+                                }
+                            } catch (e) { /* 規則操作失敗就跳過，不影響 inline 清除 */ }
+                        }
+                    }
+                } catch (e) { /* 規則表讀不到時跳過，不影響 inline 清除 */ }
+                if (touched) {
+                    try { studioRuleIndexInvalidate(); } catch (e) {}
+                    /* 規則層的變動不會帶來 component:styleUpdate（inline 沒變），
+                       面板可能停在舊值（例如整條規則被刪掉時）→ 主動要求重繪。 */
+                    try { editor.trigger('component:styleUpdate', comp); } catch (e) {}
+                }
+            }
             /* 通用寫入：空值 = 移除該屬性（回到 CSS initial value） */
             function studioClearProps(props) {
                 const sel = editor.getSelected();
                 if (!sel) return;
+                const list = (props || []).filter(Boolean);
+                /* 1) 元素自己的 inline 宣告 */
                 const st = Object.assign({}, sel.getStyle() || {});
-                (props || []).forEach(p => {
+                list.forEach(p => {
                     if (!p) return;
                     delete st[p];
                     delete st[p.replace(/-([a-z])/g, (_, c) => c.toUpperCase())];
                 });
                 sel.setStyle(st);
+                /* 2) 命中這個元件的樣式規則（class / id / tag 規則）——
+                   少了這一段，值來自 class 規則時 Reset value 會完全沒作用。 */
+                studioClearPropsFromRules(sel, list);
                 /* Reset value 一鍵兩用：除了清除 CSS 規則，也讓對應關鍵字選單的
                    ✓ 勾選標記一併消失。這裡重新讀一次目前套用的值再標記 ——
                    值若來自 class 樣式規則則仍然生效，✓ 就該留著。 */
-                (props || []).forEach(p => { if (p) studioSyncKwMenuMark(p); });
+                list.forEach(p => { if (p) studioSyncKwMenuMark(p); });
             }
             /* ===== Grid child：grid-area 簡寫解析 ===== */
             /* 從父層 grid-template-areas 取出所有具名區域名稱 */
@@ -15390,9 +15480,18 @@
                     /* 簡寫與四邊長屬性是同一條規則 → Reset value 一次全清；
                        宣告就算套用（連 border-style: none 也是一條規則）→ 晶片會亮 */
                     props: ['border-style', 'border-top-style', 'border-right-style', 'border-bottom-style', 'border-left-style'] },
-                'border-color':      { title: 'Color',         code: 'border-color: currentcolor;', desc: 'Colour of the border; defaults to the current text colour.',         mdn: 'https://developer.mozilla.org/docs/Web/CSS/border-color', init: 'currentcolor', defaults: ['currentcolor', ''], multi: ['border-top-color','border-right-color','border-bottom-color','border-left-color'] },
-                'border-width':      { title: 'Width',         code: 'border-width: medium;',     desc: 'Thickness of the border on each side.',                               mdn: 'https://developer.mozilla.org/docs/Web/CSS/border-width', init: 'medium', defaults: ['medium', ''], multi: ['border-top-width','border-right-width','border-bottom-width','border-left-width'] },
-                'border-radius':     { title: 'Radius',        code: 'border-radius: 0;',         desc: 'How rounded each corner of the element is.',                          mdn: 'https://developer.mozilla.org/docs/Web/CSS/border-radius', init: '0', defaults: ['0'], multi: ['border-top-left-radius','border-top-right-radius','border-bottom-left-radius','border-bottom-right-radius'] },
+                'border-color':      { title: 'Color',         code: 'border-color: currentcolor;', desc: 'Colour of the border; defaults to the current text colour.',         mdn: 'https://developer.mozilla.org/docs/Web/CSS/border-color', init: 'currentcolor', defaults: ['currentcolor', ''],
+                    /* 面板以簡寫（border-color）寫入、四邊長屬性則來自四邊編輯；
+                       與 border-style 同理，props 需含簡寫本身，否則標籤晶片與扇區圓點不會亮 */
+                    props: ['border-color', 'border-top-color', 'border-right-color', 'border-bottom-color', 'border-left-color'], multi: ['border-top-color','border-right-color','border-bottom-color','border-left-color'] },
+                'border-width':      { title: 'Width',         code: 'border-width: medium;',     desc: 'Thickness of the border on each side.',                               mdn: 'https://developer.mozilla.org/docs/Web/CSS/border-width', init: 'medium', defaults: ['medium', ''],
+                    /* 面板以簡寫（border-width）寫入、四邊長屬性則來自四邊編輯；
+                       與 border-style 同理，props 需含簡寫本身，否則標籤晶片與扇區圓點不會亮 */
+                    props: ['border-width', 'border-top-width', 'border-right-width', 'border-bottom-width', 'border-left-width'], multi: ['border-top-width','border-right-width','border-bottom-width','border-left-width'] },
+                'border-radius':     { title: 'Radius',        code: 'border-radius: 0;',         desc: 'How rounded each corner of the element is.',                          mdn: 'https://developer.mozilla.org/docs/Web/CSS/border-radius', init: '0', defaults: ['0'],
+                    /* 面板以簡寫（border-radius）寫入、四角長屬性則來自四角編輯；
+                       與 border-style 同理，props 需含簡寫本身，否則標籤晶片與扇區圓點不會亮 */
+                    props: ['border-radius', 'border-top-left-radius', 'border-top-right-radius', 'border-bottom-left-radius', 'border-bottom-right-radius'], multi: ['border-top-left-radius','border-top-right-radius','border-bottom-left-radius','border-bottom-right-radius'] },
                 'flex-direction':    { title: 'Direction',     code: 'flex-direction: row;',      desc: 'Main-axis direction of the flex container (row or column).',         mdn: 'https://developer.mozilla.org/docs/Web/CSS/flex-direction', init: 'row', defaults: ['row', ''] },
                 'flex-wrap':         { title: 'Flex wrap',     code: 'flex-wrap: nowrap;',        desc: 'Whether flex items wrap onto a new line when there is not enough space.', mdn: 'https://developer.mozilla.org/docs/Web/CSS/flex-wrap', init: 'nowrap', defaults: ['nowrap', ''] },
                 'align-content':     { title: 'Align content', code: 'align-content: normal;',    desc: 'How extra cross-axis space is distributed across wrapped lines.',    mdn: 'https://developer.mozilla.org/docs/Web/CSS/align-content', init: 'normal', defaults: ['normal', ''] },
@@ -15467,12 +15566,13 @@
                 btn.classList.add('st-prop-label');
                 btn.setAttribute('data-prop-key', key);
                 /* 進階變形編輯窗（.st-advTF）、Size 扇區七個欄位標籤（data-sz-label）、
-                   Typography 欄位標籤（data-ty-label）與 Space／Position 扇區內的屬性標籤
-                   （含 .st-ly__label 的 Position／Z Index）都不使用狀態圓點，
+                   Typography 欄位標籤（data-ty-label）、Space／Position 扇區內的屬性標籤
+                   （含 .st-ly__label 的 Position／Z Index）與 Border 扇區的 Style／Color／
+                   Width／Radius 標籤都不使用狀態圓點，
                    高亮改由標籤按鍵本身呈現（.is-set）；圓點統一改放到扇區標題
                    （.st-ly__head-title）旁邊。浮層編輯器（.st-sp-pop）掛在 body 下、
-                   不在這兩個扇區內，其圓點已於模板中直接移除；其餘扇區仍保留圓點。 */
-                if (!btn.closest('.st-advTF') && !btn.closest('.st-tyadv') && !btn.hasAttribute('data-sz-label') && !btn.hasAttribute('data-ty-label') && !btn.closest('.st-sp') && !btn.closest('.st-ps') && !btn.querySelector('.st-prop-label__dot')) {
+                   不在這些扇區內，其圓點已於模板中直接移除；其餘扇區仍保留圓點。 */
+                if (!btn.closest('.st-advTF') && !btn.closest('.st-tyadv') && !btn.hasAttribute('data-sz-label') && !btn.hasAttribute('data-ty-label') && !btn.closest('.st-sp') && !btn.closest('.st-ps') && !btn.closest('.st-bd') && !btn.querySelector('.st-prop-label__dot')) {
                     const dot = document.createElement('span');
                     dot.className = 'st-prop-label__dot';
                     btn.appendChild(dot);
@@ -25296,7 +25396,7 @@
                     '  <button type="button" class="st-ly__head st-align-center st-justify-flex-start st-flex-nowrap st-direction-row" aria-label="收合/展開 Border">',
                     ICO.chev,
                     '  </button>',
-                    '  <button type="button" class="st-ly__head-title">Border</button>',
+                    '  <button type="button" class="st-ly__head-title">Border<span class="st-prop-label__dot"></span></button>',
                     '</div>',
                     '<div class="st-ly__body st-justify-flex-start st-direction-column st-flex-nowrap st-align-stretch st-ly-panel-paddingBlock">',
                     '   <div class="c-dbZYJE st-pos-paddingInline st-justify-flex-start st-direction-column st-flex-nowrap st-align-stretch">',
@@ -25422,19 +25522,34 @@
                     e.preventDefault(); e.stopPropagation();
                     withLinkedOverride(() => {
                         if (!wLinked) {
-                            const rawVal = readWidthRaw() || 'medium';
-                            const s = splitLen(rawVal);
-                            const unit = (s && s.unit) ? s.unit : (wUnit || 'px');
-                            const v = s ? (fmtNum(s.num) + unit) : rawVal;
-                            const props = { 'border-width': '' };
-                            wUnit = unit;
-                            SIDE_KEYS.forEach(k => { props[SIDE_PROP[k]] = v; });
-                            write(props);
+                            /* 熄滅→點亮：把 border-width 複製到四邊長屬性，展開四邊。
+                               沒有值時「不寫任何長屬性」——舊版會寫 'medium' 這種初始值佔位，
+                               等於把宣告塞進使用者的 inline style：匯出的 HTML 多出一堆
+                               border-*-width: medium，而且 'medium' 被視為預設值 →
+                               Width 晶片不會亮、Reset value 按鈕跟著消失（佔位值清不掉）。 */
+                            const rawVal = String(readWidthRaw() || '').trim();
+                            if (rawVal) {
+                                const s = splitLen(rawVal);
+                                const unit = (s && s.unit) ? s.unit : (wUnit || 'px');
+                                const v = s ? (fmtNum(s.num) + unit) : rawVal;
+                                const props = { 'border-width': '' };
+                                wUnit = unit;
+                                SIDE_KEYS.forEach(k => { props[SIDE_PROP[k]] = v; });
+                                write(props);
+                            }
                             wLinked = true;
                         } else {
-                            let same = true, firstNum = null, firstUnit = null, firstVal = null;
-                            SIDE_KEYS.forEach(k => {
-                                const raw = String(read(SIDE_PROP[k]) || 'medium').trim() || 'medium';
+                            /* 點亮→熄滅：四邊同值才合併回簡寫。
+                               · 四邊全空 → 沒有可合併的值，清掉簡寫即可（不寫 'medium' 佔位）
+                               · 四邊同值 → 沿用該值
+                               · 四邊不同 → 單一簡寫無法表示，維持展開：
+                                 舊版硬寫 'medium' 會默默改掉使用者的邊框，
+                                 現在不動它（不寫佔位值、也不收起）。 */
+                            const vals = SIDE_KEYS.map(k => String(read(SIDE_PROP[k]) || '').trim());
+                            const nonEmpty = vals.filter(v => v !== '');
+                            let same = nonEmpty.length === vals.length;
+                            let firstNum = null, firstUnit = null, firstVal = null;
+                            nonEmpty.forEach(raw => {
                                 const s = splitLen(raw);
                                 const num = s ? s.num : raw;
                                 const unit = s ? (s.unit || wUnit || 'px') : '';
@@ -25442,13 +25557,17 @@
                                 if (firstVal === null) { firstVal = v; firstNum = num; firstUnit = unit; }
                                 else if (num !== firstNum || unit !== firstUnit) { same = false; }
                             });
-                            /* 四邊一致 → 沿用該值；不一致 → 套用預設值 medium，讓「收起」一定生效 */
-                            const outVal = same ? firstVal : 'medium';
-                            const props = { 'border-width': outVal };
+                            if (!nonEmpty.length) {
+                                writeWidthShorthand('');
+                                wLinked = false;
+                            } else if (same) {
+                                const props = { 'border-width': firstVal };
                                 SIDE_KEYS.forEach(k => { props[SIDE_PROP[k]] = ''; });
                                 write(props);
                                 wLinked = false;
                             }
+                            /* 不一致 → 維持展開 */
+                        }
                     });
                     paint();
                 });
@@ -25460,19 +25579,28 @@
                     e.preventDefault(); e.stopPropagation();
                     withLinkedOverride(() => {
                         if (!rLinked) {
-                            const rawVal = readRadiusFirst() || '0';
-                            const s = splitLen(rawVal);
-                            const unit = (s && s.unit) ? s.unit : (rUnit || 'px');
-                            const v = s ? (fmtNum(s.num) + unit) : rawVal;
-                            const props = { 'border-radius': '' };
-                            rUnit = unit;
-                            CORNER_KEYS.forEach(k => { props[CORNER_PROP[k]] = v; });
-                            write(props);
+                            /* 熄滅→點亮：把 border-radius 複製到四角，展開四角。
+                               沒有值時不寫任何長屬性（原因同 width：'0px' 佔位會塞進
+                               inline style、讓 Radius 晶片判定成預設值而失去 Reset value）。 */
+                            const rawVal = String(readRadiusFirst() || '').trim();
+                            if (rawVal) {
+                                const s = splitLen(rawVal);
+                                const unit = (s && s.unit) ? s.unit : (rUnit || 'px');
+                                const v = s ? (fmtNum(s.num) + unit) : rawVal;
+                                const props = { 'border-radius': '' };
+                                rUnit = unit;
+                                CORNER_KEYS.forEach(k => { props[CORNER_PROP[k]] = v; });
+                                write(props);
+                            }
                             rLinked = true;
                         } else {
-                            let same = true, firstNum = null, firstUnit = null, firstVal = null;
-                            CORNER_KEYS.forEach(k => {
-                                const raw = String(read(CORNER_PROP[k]) || '0').trim() || '0';
+                            /* 點亮→熄滅：四角同值才合併回簡寫；
+                               全空 → 清掉簡寫；不一致 → 維持展開（不寫 '0px' 佔位值）。 */
+                            const cns = CORNER_KEYS.map(k => String(read(CORNER_PROP[k]) || '').trim());
+                            const nonEmpty = cns.filter(v => v !== '');
+                            let same = nonEmpty.length === cns.length;
+                            let firstNum = null, firstUnit = null, firstVal = null;
+                            nonEmpty.forEach(raw => {
                                 const s = splitLen(raw);
                                 const num = s ? s.num : raw;
                                 const unit = s ? (s.unit || rUnit || 'px') : '';
@@ -25480,13 +25608,17 @@
                                 if (firstVal === null) { firstVal = v; firstNum = num; firstUnit = unit; }
                                 else if (num !== firstNum || unit !== firstUnit) { same = false; }
                             });
-                            /* 四角一致 → 沿用該值；不一致 → 套用預設值 0px，讓「收起」一定生效 */
-                            const outVal = same ? firstVal : '0px';
-                            const props = { 'border-radius': outVal };
+                            if (!nonEmpty.length) {
+                                writeRadius('');
+                                rLinked = false;
+                            } else if (same) {
+                                const props = { 'border-radius': firstVal };
                                 CORNER_KEYS.forEach(k => { props[CORNER_PROP[k]] = ''; });
                                 write(props);
                                 rLinked = false;
                             }
+                            /* 不一致 → 維持展開 */
+                        }
                     });
                     paint();
                 });
@@ -26176,9 +26308,12 @@
                         const hit = sides.filter(v => v !== '').find(v => { const s = splitLen(v); return s && s.unit; });
                         const s = hit ? splitLen(hit) : null;
                         if (s) wUnit = s.unit;
-                    } else if (sh || sides.every(v => v === '')) {
-                        wLinked = false; /* 有簡寫或全空 → 熄滅，顯示輸入框 */
+                    } else if (sh) {
+                        wLinked = false; /* 有簡寫 → 熄滅，顯示輸入框 */
                     }
+                    /* 四邊全空時不強制收起：連動鈕展開後若沒有值可展開，
+                       就不會有任何長屬性被寫入，此時若仍照舊強制收起，
+                       使用者一點「連動四邊」就會立刻彈回去、根本展不開。 */
                     const rsh = readRadiusFirst();
                     const cns = CORNER_KEYS.map(k => String(read(CORNER_PROP[k]) || '').trim());
                     if (!rsh && cns.some(v => v !== '')) {
@@ -26186,9 +26321,10 @@
                         const hit = cns.filter(v => v !== '').find(v => { const s = splitLen(v); return s && s.unit; });
                         const s = hit ? splitLen(hit) : null;
                         if (s) rUnit = s.unit;
-                    } else if (rsh || cns.every(v => v === '')) {
-                        rLinked = false; /* 有簡寫或全空 → 熄滅，顯示輸入框 */
+                    } else if (rsh) {
+                        rLinked = false; /* 有簡寫 → 熄滅，顯示輸入框 */
                     }
+                    /* 四角全空時同上：不強制收起，保留使用者手動展開的狀態。 */
                 }
 
                 /* 讀取目前生效的 border-style：
@@ -26338,6 +26474,18 @@
                         const ckwMenu = cornerKwMenu(k);
                         if (inp && ckwMenu) markKw($$('.st-bd__kw-item', ckwMenu), inp.value, kwState.corner[k]);
                     });
+
+                    /* Border 扇區標題圓點（作法比照 Size／Space／Position／Typo 扇區）：
+                       扇區內任一屬性標籤晶片 .is-set（自身或使用者規則宣告了 border-style／
+                       border-color／border-width／border-radius，含四邊、四角長屬性）或
+                       Style 按鍵 .is-on（已宣告 border-style）時點亮；標題本身不加 .is-set
+                       類名，只保留圓點高亮，不出現文字顏色與淡色底。 */
+                    const bdHeadDot = root.querySelector('.st-ly__head-title .st-prop-label__dot');
+                    if (bdHeadDot) {
+                        const bdAnySet = !!styleVal || ['border-style', 'border-color', 'border-width', 'border-radius']
+                            .some(function (k) { return studioPropIsSet(k); });
+                        bdHeadDot.classList.toggle('is-on', bdAnySet);
+                    }
                 }
 
                 /* 控制鍵的 Popover：Style 四顆圖示按鈕各一個（CSS 規則說明 + Reset value），
@@ -26426,30 +26574,47 @@
                         e.stopPropagation();
                         withLinkedOverride(() => {
                             if (!wLinked) {
-                                /* 熄滅→點亮：把 border-width 複製到四邊長屬性，展開四邊 */
-                                const raw = readWidthRaw() || 'medium';
-                                const s = splitLen(raw);
-                                wUnit = (s && s.unit) ? s.unit : (wUnit || 'px');
-                                const v = s ? (fmtNum(s.num) + wUnit) : raw;
-                                const props = { 'border-width': '' };
-                                SIDE_KEYS.forEach(k => { props[SIDE_PROP[k]] = v; });
-                                write(props);
+                                /* 熄滅→點亮：把 border-width 複製到四邊長屬性，展開四邊。
+                                   沒有值時「不寫任何長屬性」——舊版會寫 'medium' 這種初始值佔位，
+                                   等於在使用者的 inline style 裡塞宣告：匯出的 HTML 多出一堆
+                                   border-*-width: medium，而且 'medium' 被視為預設值 →
+                                   Width 晶片不會亮、Reset value 按鈕跟著消失（佔位值清不掉）。 */
+                                const raw = String(readWidthRaw() || '').trim();
+                                if (raw) {
+                                    const s = splitLen(raw);
+                                    wUnit = (s && s.unit) ? s.unit : (wUnit || 'px');
+                                    const v = s ? (fmtNum(s.num) + wUnit) : raw;
+                                    const props = { 'border-width': '' };
+                                    SIDE_KEYS.forEach(k => { props[SIDE_PROP[k]] = v; });
+                                    write(props);
+                                }
                                 wLinked = true;
                             } else {
-                                /* 點亮→熄滅：四邊同值（忽略单位差异统一转数值比较）才合併回簡寫；不同值維持展開 */
-                                let same = true;
+                                /* 點亮→熄滅：四邊同值（忽略单位差异统一转数值比较）才合併回簡寫。
+                                   · 四邊全空 → 沒有可合併的值，清掉簡寫即可（不寫 'medium' 佔位）
+                                   · 四邊同值 → 沿用該值
+                                   · 四邊不同 → 單一簡寫無法表示，維持展開：
+                                     舊版硬寫 'medium' 會默默改掉使用者的邊框，
+                                     現在改成不動它（不寫佔位值、也不收起）。 */
+                                const vals = SIDE_KEYS.map(k => String(read(SIDE_PROP[k]) || '').trim());
+                                const nonEmpty = vals.filter(v => v !== '');
+                                let same = nonEmpty.length === vals.length;
                                 let firstVal = null;
-                                SIDE_KEYS.forEach(k => {
-                                    const raw = String(read(SIDE_PROP[k]) || 'medium').trim() || 'medium';
-                                    const s = splitLen(raw);
-                                    const v = s ? (fmtNum(s.num) + (s.unit || wUnit || 'px')) : raw;
-                                    if (firstVal === null) firstVal = v;
-                                    else if (v !== firstVal) same = false;
+                                nonEmpty.forEach(v => {
+                                    const s = splitLen(v);
+                                    const nv = s ? (fmtNum(s.num) + (s.unit || wUnit || 'px')) : v;
+                                    if (firstVal === null) firstVal = nv;
+                                    else if (nv !== firstVal) same = false;
                                 });
-                                /* 四邊一致 → 沿用該值；不一致 → 套用預設值 medium，讓「收起」一定生效 */
-                                writeWidthShorthand(same ? firstVal : 'medium');
+                                if (!nonEmpty.length) {
+                                    writeWidthShorthand('');
+                                    wLinked = false;
+                                } else if (same) {
+                                    writeWidthShorthand(firstVal);
                                     wLinked = false;
                                 }
+                                /* 不一致 → 維持展開 */
+                            }
                         });
                         paint();
                         return;
@@ -26460,24 +26625,30 @@
                         e.stopPropagation();
                         withLinkedOverride(() => {
                             if (!rLinked) {
-                                /* 熄滅→點亮：把 border-radius 複製到四角，展開四角 */
-                                const rawVal = readRadiusFirst() || '0';
-                                const s = splitLen(rawVal);
-                                const unit = (s && s.unit) ? s.unit : (rUnit || 'px');
-                                const v = s ? (fmtNum(s.num) + unit) : (rawVal);
-                                const props = { 'border-radius': '' };
-                                rUnit = unit;
-                                CORNER_KEYS.forEach(k => { props[CORNER_PROP[k]] = v; });
-                                write(props);
+                                /* 熄滅→點亮：把 border-radius 複製到四角，展開四角。
+                                   沒有值時不寫任何長屬性（原因同 width：'0px' 佔位會塞進
+                                   inline style、讓 Radius 晶片判定成預設值而失去 Reset value）。 */
+                                const rawVal = String(readRadiusFirst() || '').trim();
+                                if (rawVal) {
+                                    const s = splitLen(rawVal);
+                                    const unit = (s && s.unit) ? s.unit : (rUnit || 'px');
+                                    const v = s ? (fmtNum(s.num) + unit) : (rawVal);
+                                    const props = { 'border-radius': '' };
+                                    rUnit = unit;
+                                    CORNER_KEYS.forEach(k => { props[CORNER_PROP[k]] = v; });
+                                    write(props);
+                                }
                                 rLinked = true;
                             } else {
-                                /* 點亮→熄滅：四角同值（忽略单位差异统一转数值比较）才合併回簡寫；不同值維持展開 */
-                                let same = true;
+                                /* 點亮→熄滅：四角同值才合併回簡寫；
+                                   全空 → 清掉簡寫；不一致 → 維持展開（不寫 '0px' 佔位值）。 */
+                                const cns = CORNER_KEYS.map(k => String(read(CORNER_PROP[k]) || '').trim());
+                                const nonEmpty = cns.filter(v => v !== '');
+                                let same = nonEmpty.length === cns.length;
                                 let firstNum = null;
                                 let firstUnit = null;
                                 let firstVal = null;
-                                CORNER_KEYS.forEach(k => {
-                                    const raw = String(read(CORNER_PROP[k]) || '0').trim() || '0';
+                                nonEmpty.forEach(raw => {
                                     const s = splitLen(raw);
                                     const num = s ? s.num : raw;
                                     const unit = s ? (s.unit || rUnit || 'px') : '';
@@ -26490,13 +26661,17 @@
                                         same = false;
                                     }
                                 });
-                                /* 四角一致 → 沿用該值；不一致 → 套用預設值 0px，讓「收起」一定生效 */
-                                const outVal = same ? firstVal : '0px';
-                                const props = { 'border-radius': outVal };
+                                if (!nonEmpty.length) {
+                                    writeRadius('');
+                                    rLinked = false;
+                                } else if (same) {
+                                    const props = { 'border-radius': firstVal };
                                     CORNER_KEYS.forEach(k => { props[CORNER_PROP[k]] = ''; });
                                     write(props);
                                     rLinked = false;
                                 }
+                                /* 不一致 → 維持展開 */
+                            }
                         });
                         paint();
                         return;
