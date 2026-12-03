@@ -15137,6 +15137,7 @@
                         '0': 'The element is ordered as if no order value was set.',
                         '-1': 'The element is placed before all the other items.',
                         '1': 'The element is placed after all the other items.',
+                        'more': { code: 'order: 0;', desc: 'Customize order.'},
                     },
                     reset: () => studioClearProps(['order']),
                 },
@@ -15152,6 +15153,7 @@
                         'fixed': { code: 'flex-grow: 0; flex-shrink: 0;', desc: 'The item neither grows nor shrinks; its size comes from flex-basis.' },
                         'grow': { code: 'flex-grow: 1; flex-shrink: 0;', desc: 'The item grows to fill the free space in the container, but does not shrink.' },
                         'shrink': { code: 'flex-grow: 0; flex-shrink: 1;', desc: 'The item does not grow, but shrinks proportionally when the container is too small.' },
+                        'more': { code: 'flex-basis: auto;<br>flex-grow: 0;<br>flex-shrink: 1;', desc: 'More sizing options, set flex-basis, flex-grow, flex-shrink individually.' }
                     },
                     reset: () => studioClearProps(['flex-grow', 'flex-shrink', 'flex-basis']),
                 },
