@@ -14762,8 +14762,8 @@
             const STUDIO_CTRLS = {
                 'align-self': {
                     prop: 'align-self',
-                    /* 這個控制鍵實際管理的 CSS 屬性（用來判斷「規則是否已宣告在元素上」，
-                       即使宣告值等於初始值也算宣告 → Popover 需提供 Reset value） */
+                    /* 這個控制鍵實際管理的 CSS 屬性（Reset value 要清除的範圍，
+                        由 studioCtrlProps() 讀取；不再作為 Popover 顯示與否的判據） */
                     declaredProps: ['align-self'],
                     initial: 'auto',
                     desc: 'Aligns an item along the cross/block axis within its container.',
@@ -14829,7 +14829,8 @@
                 'border-style': {
                     prop: 'border-style',
                     /* border-style 是簡寫，四邊長屬性（border-*-style）也算同一條規則；
-                       宣告了就算「已套用」（連 border-style: none 也是一條規則）→ 需要 Reset value */
+                        Reset value 會一併清除（連 border-style: none 也是一條規則）。
+                        Popover 是否出現 Reset value 改由觸發鍵 .is-on 決定。 */
                     declaredProps: ['border-style', 'border-top-style', 'border-right-style', 'border-bottom-style', 'border-left-style'],
                     initial: 'none',
                     desc: 'Controls the style of the border of a block-level element.',
@@ -14875,7 +14876,8 @@
                 'overflow': {
                     prop: 'overflow',
                     /* overflow 是簡寫，但 longhand（overflow-x / overflow-y）也算同一條規則；
-                       宣告了就算「已套用」（連 overflow: visible 也是一條規則）→ 需要 Reset value */
+                        Reset value 會一併清除（連 overflow: visible 也是一條規則）。
+                        Popover 是否出現 Reset value 改由觸發鍵 .is-on 決定。 */
                     declaredProps: ['overflow', 'overflow-x', 'overflow-y'],
                     initial: 'visible',
                     desc: 'Controls what happens to content that is too big to fit into an area.',
@@ -14951,7 +14953,10 @@
             const STUDIO_POP_TARGETS = {};
 
             /* 綁定 Popover：hover 顯示、離開後容錯時間再收；
-               getReset() 回傳 {kind,key} 時，Popover 底部附「Reset value」按鈕。 */
+               getReset() 回傳 {kind,key} 時，Popover 底部附「Reset value」按鈕。
+               【統一閘門】觸發鍵本身是 .st-ly__btn 時，只有該鍵帶 .is-on 才會附加
+               .st-ly__dd-reset；所有扇區（Flex child／Grid child／Size／Typography／
+               Border…）同一口徑，灰底首鍵 .is-default 與未高亮按鍵不再出現 Reset value。 */
             function studioBindPop(btn, getTitle, getContent, mdnUrl, getReset) {
                 if (!btn || btn._msPopBound) return;
                 btn._msPopBound = true;
@@ -14961,7 +14966,11 @@
                 STUDIO_POP_TARGETS[rid] = btn;
                 const content = () => {
                     let html = getContent();
-                    const r = getReset ? getReset() : null;
+                    /* 所有 .st-ly__btn 一律以自身 .is-on 高亮為準：沒亮就不給 Reset value。
+                       放在共用層才能一次套用到每個扇區（含日後動態掛載的控件鍵）。 */
+                    const r = (btn.classList.contains('st-ly__btn') && !btn.classList.contains('is-on'))
+                        ? null
+                        : (getReset ? getReset() : null);
                     if (r) {
                         html += '<button type="button" class="st-ly__dd-reset" data-pop-reset="' + rid +
                             '" data-pop-reset-kind="' + r.kind + '" data-pop-reset-key="' + r.key +
@@ -15131,20 +15140,12 @@
                 if (d.declaredProps && d.declaredProps.length) return d.declaredProps.slice();
                 return d.prop ? [d.prop] : [];
             }
-            /* 該控制鍵的 CSS 規則是否已宣告在選取元素自己的 inline style 上。
-               宣告了就算「已套用」——即使宣告值等於 CSS 初始值
-               （justify-self: auto / align-self: auto / order: 0 /
-                 flex-grow:0;flex-shrink:1;flex-basis:auto）。
-               這是 Reset value 能不能按的判準：Reset value 移除的就是 inline 宣告，
-               沒有 inline 宣告時按了也不會有變化。
-               沒有宣告 declaredProps 的控制鍵（Size／Typography）維持原有口徑。 */
-            function studioCtrlDeclared(cfgKey) {
-                const props = studioCtrlProps(cfgKey);
-                if (!props.length) return false;
-                const sel = editor.getSelected();
-                if (!sel) return false;
-                return props.some(p => !!studioRawProp(sel, p));
-            }
+            /* Reset value 要清掉的屬性範圍由 studioCtrlProps(cfgKey) 提供
+               （含簡寫展開的長屬性，例如 flex-sizing → grow/shrink/basis）。
+               舊版另用「宣告是否存在」決定 Popover 要不要給 Reset value，
+               但那是「屬性層級」判據，與「按鈕層級」的 .is-on 高亮不同口徑；
+               現已統一為：只有觸發鍵本身 .is-on 才提供 Reset value
+               （見 studioBindPop 的統一閘門與下方 studioBindCtrlPop）。 */
 
             /* 控制鍵的 Popover：標題＝該鍵的名稱、內容＝該鍵對應的屬性與值 */
             function studioBindCtrlPop(btn, cfgKey, val, title) {
@@ -15168,17 +15169,16 @@
                         (cfg.foot ? '<small>' + cfg.foot + '</small>' : ''),
                     cfg.mdn,
                     () => {
-                        /* Grid child 的 Position 分頁：只要該區塊有設定值就提供 Reset value */
-                        if (cfgKey === 'grid-position') {
-                            return studioBlockIsSet('position') ? { kind: 'ctrl', key: cfgKey } : null;
-                        }
-                        /* 規則已宣告在元素上 → 提供 Reset value（即使宣告值等於初始值，
-                           例如 justify-self: auto / order: 0）。
-                           按下 Reset value 即移除該宣告 → 灰色聚焦回首個分頁。 */
-                        if (studioCtrlDeclared(cfgKey)) return { kind: 'ctrl', key: cfgKey };
-                        /* 其他控制鍵：只有「目前生效且不是初始值」時才提供 Reset value */
+                        /* 統一判據：所有扇區的 .st-ly__btn 一律先看自身 .is-on。
+                           · 有紫色高亮（已套用該值）→ Popover 附「Reset value」
+                           · 灰底首鍵 .is-default 或未高亮 → 不出現 Reset value
+                           不再以 declaredProps／initial 另行判斷，避免「按鍵沒亮卻能
+                           重置別人設的值」，也讓 class 規則提供的值與高亮完全同調。
+                           共用層 studioBindPop 另有同一道閘門，雙重確保。 */
                         if (!btn.classList.contains('is-on')) return null;
-                        if (cfg.initial !== undefined && val === cfg.initial) return null;
+                        /* Grid child 的 Position 分頁：分頁 .is-on 只是「目前模式」，
+                           仍須該區塊確實有設定值才提供 Reset value（沿用原設計）。 */
+                        if (cfgKey === 'grid-position' && !studioBlockIsSet('position')) return null;
                         return { kind: 'ctrl', key: cfgKey };
                     });
             }
@@ -15876,6 +15876,9 @@
                     document.dispatchEvent(new CustomEvent('studio:edge-reset', { detail: { prop: edgeProp } }));
                     return;
                 }
+                /* 與 Popover 的 Reset value 同口徑：.st-ly__btn 未高亮 .is-on 時，
+                   Alt + 點擊也不觸發重置（所有扇區一體適用）。 */
+                if (t.classList.contains('st-ly__btn') && !t.classList.contains('is-on')) return;
                 const cfgKey = t.getAttribute('data-ctrl');
                 const d = STUDIO_CTRLS[cfgKey];
                 if (d && d.reset) d.reset();
@@ -21425,9 +21428,9 @@
                     '    <button type="button" class="st-tyadv__close" data-act="adv-close" title="關閉" aria-label="關閉">' + ICO.advClose + '</button>',
                     '  </div>',
                     '  <div class="st-tyadv__body">',
-                    '    <div class="st-ly__row st-ly__gtf46fr"><div class="st-ly__label st-prop-label" data-adv-pop="white-space-collapse">White space c…</div><u-combobox class="st-ly__select" data-advprop="white-space-collapse"><u-option value="">Default</u-option><u-option value="collapse">collapse</u-option><u-option value="preserve">preserve</u-option><u-option value="preserve-breaks">preserve-breaks</u-option><u-option value="preserve-spaces">preserve-spaces</u-option><u-option value="break-spaces">break-spaces</u-option></u-combobox></div>',
-                    '    <div class="st-ly__row st-ly__gtf46fr"><div class="st-ly__label st-prop-label" data-adv-pop="text-wrap-mode">Text wrap mode</div><u-combobox class="st-ly__select" data-advprop="text-wrap-mode"><u-option value="">Default</u-option><u-option value="wrap">wrap</u-option><u-option value="nowrap">nowrap</u-option></u-combobox></div>',
-                    '    <div class="st-ly__row st-ly__gtf46fr"><div class="st-ly__label st-prop-label" data-adv-pop="text-wrap-style">Text wrap style</div><u-combobox class="st-ly__select" data-advprop="text-wrap-style"><u-option value="">Default</u-option><u-option value="auto">auto</u-option><u-option value="balance">balance</u-option><u-option value="stable">stable</u-option><u-option value="pretty">pretty</u-option></u-combobox></div>',
+                    '    <div class="st-ly__row st-ly__gtf46fr"><div class="st-ly__label st-prop-label" data-adv-pop="white-space-collapse">White space c…</div><u-combobox class="st-ly__select" data-advprop="white-space-collapse"><u-option value="collapse">collapse</u-option><u-option value="preserve">preserve</u-option><u-option value="preserve-breaks">preserve-breaks</u-option><u-option value="preserve-spaces">preserve-spaces</u-option><u-option value="break-spaces">break-spaces</u-option><u-option value="initial">initial</u-option><u-option value="inherit">inherit</u-option><u-option value="unset">unset</u-option></u-combobox></div>',
+                    '    <div class="st-ly__row st-ly__gtf46fr"><div class="st-ly__label st-prop-label" data-adv-pop="text-wrap-mode">Text wrap mode</div><u-combobox class="st-ly__select" data-advprop="text-wrap-mode"><u-option value="wrap">wrap</u-option><u-option value="nowrap">nowrap</u-option><u-option value="initial">initial</u-option><u-option value="inherit">inherit</u-option><u-option value="unset">unset</u-option></u-combobox></div>',
+                    '    <div class="st-ly__row st-ly__gtf46fr"><div class="st-ly__label st-prop-label" data-adv-pop="text-wrap-style">Text wrap style</div><u-combobox class="st-ly__select" data-advprop="text-wrap-style"><u-option value="auto">auto</u-option><u-option value="balance">balance</u-option><u-option value="stable">stable</u-option><u-option value="pretty">pretty</u-option><u-option value="initial">initial</u-option><u-option value="inherit">inherit</u-option><u-option value="unset">unset</u-option></u-combobox></div>',
                     '    <div class="st-ly__row st-ly__gtf46fr">',
                     '      <div class="st-ly__label st-prop-label" data-adv-pop="direction">Direction</div>',
                     '      <div class="st-ly__btns" data-advprop="direction">',
@@ -21749,7 +21752,9 @@
                 /* ---- Size / Height / Spacing：可比照 Border width 的數字＋關鍵字雙模式 ---- */
                 const TY_UNITS = {
                     size: ['em', 'rem', 'px', '%', 'svh', 'svw', 'lvh', 'lvw', 'ch'],
-                    height: [''],
+                    /* line-height 允許「無單位倍數」「長度」「百分比」；無單位放首位，
+                       單位鈕上以「×」代表目前是無單位倍數（比照 font-size 的單位循環切換）。 */
+                    height: ['', 'em', 'rem', 'px', '%', 'svh', 'svw', 'lvh', 'lvw', 'ch'],
                     spacing: ['em', 'rem', 'px', '%', 'svh', 'svw', 'lvh', 'lvw', 'ch'],
                 };
                 const TY_KW = {
@@ -21805,11 +21810,16 @@
                     const units = TY_UNITS[k];
                     const kws = TY_KW[k];
                     const s = tySplitLen(v);
-                    const isNum = !!(s && s.num >= 0 && (!s.unit || units.indexOf(s.unit) !== -1 || units.indexOf('') === -1));
+                    /* letter-spacing 允許負值（tracking 收緊），負號仍視為「數字」；
+                       其餘（font-size / line-height）負值無意義，只認非負數。 */
+                    const allowNeg = (k === 'spacing');
+                    const isNum = !!(s && (s.num >= 0 || allowNeg) && (!s.unit || units.indexOf(s.unit) !== -1 || units.indexOf('') === -1));
                     const isKw = kws.indexOf(v) !== -1;
                     if (isNum && units.length) {
-                        const u = (s && s.unit) || tyCurUnit[k];
-                        btn.textContent = u.toUpperCase();
+                        /* line-height 的「無單位倍數」是合法態，不用記憶單位回填，單位鈕顯示「×」；
+                           font-size / letter-spacing 的純數字會被補上記憶單位，故照舊回填顯示。 */
+                        const u = (k === 'height') ? ((s && s.unit) || '') : ((s && s.unit) || tyCurUnit[k]);
+                        btn.textContent = u ? u.toUpperCase() : '×';
                         btn.classList.remove('is-dash');
                         btn.classList.add('is-unit');
                         if (units.length > 1) btn.classList.add('is-clickable'); else btn.classList.remove('is-clickable');
@@ -21851,11 +21861,20 @@
                     if (kws.indexOf(low) !== -1) { write(prop, low); return true; }
                     /* 數值＋單位：若為純數字，補上預設單位 */
                     const s = tySplitLen(v);
-                    if (s && s.num >= 0) {
-                        let u = s.unit || tyCurUnit[k];
-                        if (u && units.indexOf(u) === -1) u = tyCurUnit[k];
+                    const allowNeg = (k === 'spacing'); /* letter-spacing 允許負值 */
+                    if (s && (s.num >= 0 || allowNeg)) {
+                        let u;
+                        if (k === 'height') {
+                            /* line-height：純數字就是「無單位倍數」，保持無單位、不自動補單位；
+                               只有使用者明確打出單位時才沿用（比照 font-size 的數值＋單位輸入）。 */
+                            u = s.unit || '';
+                            if (u && units.indexOf(u) === -1) u = '';
+                        } else {
+                            u = s.unit || tyCurUnit[k];
+                            if (u && units.indexOf(u) === -1) u = tyCurUnit[k];
+                        }
                         const val = tyFmtNum(s.num) + u;
-                        if (u) tyCurUnit[k] = u;
+                        tyCurUnit[k] = u;   /* 記住目前單位（含 line-height 的「無單位」） */
                         write(prop, val);
                         return true;
                     }
@@ -21916,7 +21935,12 @@
                         const v = inp.value;
                         const s = tySplitLen(v);
                         const units = TY_UNITS[k];
-                        if (s && s.unit && units.indexOf(s.unit) !== -1) tyCurUnit[k] = s.unit;
+                        /* 記住目前打的單位；line-height 的「無單位」也是合法態，一併記下，
+                           這樣單位鈕才能正確顯示「×」並從無單位開始循環切換。 */
+                        if (s) {
+                            const uu = s.unit || '';
+                            if (units.indexOf(uu) !== -1) tyCurUnit[k] = uu;
+                        }
                         tyPaintUnit(k);
                         tyRememberValue(tyKwState[k], v, kws, e.inputType);
                         if (String(v || '').trim() === '') menu.style.display = 'block';
@@ -22032,7 +22056,9 @@
                            例如 text-align: left / text-transform: none / font-style: normal）
                        · 沒有宣告值 → 首鍵灰底高亮 .is-default
                        · 每個分頁都是一條真實的 CSS 規則，點哪顆就寫入哪個值；
-                         只有 Reset value 才會移除規則 → 回到灰底首鍵。 */
+                         只有 Reset value 才會移除規則 → 回到灰底首鍵。
+                       · Popover 的 Reset value 與此高亮同口徑：只有 .is-on 的
+                         .st-ly__btn 才會出現 .st-ly__dd-reset（見 studioBindPop）。 */
                     /* text-align */
                     const taRaw = sel ? String(studioEffProp(sel, 'text-align') || '').trim() : '';
                     $$('[data-prop="text-align"] .st-ly__btn').forEach((btn, i) => {
