@@ -1907,46 +1907,114 @@
             display: flex;
         }
 
-        .st-ly__orderpop {
+        /* ===== Flex child／Grid child 自訂浮層（Sizing／Order）=====
+           比照 Typo 扇區「進階排版」（.st-tyadv）：position: fixed，開啟時移到
+           document.body，以錨點按鈕定位，關閉後維持隱藏。 */
+        .st-ly__floatpop {
+            position: fixed;
+            z-index: 10010;
+            top: 0;
+            left: 0;
+            width: 240px;
+            box-sizing: border-box;
+            display: none;
+            flex-direction: column;
+            background: var(--studio-elev-1, #ffffff);
+            border: 1px solid var(--studio-border, #e5e5e7);
+            border-radius: 12px;
+            box-shadow: 0 14px 38px rgba(0, 0, 0, .18), 0 2px 8px rgba(0, 0, 0, .08);
+            color: var(--studio-text-1, #1a1a1f);
+            overflow: hidden;
+            font-family: inherit;
+            opacity: 0;
+            transform: translateY(-4px) scale(.98);
+            transition: opacity .18s ease, transform .18s ease;
+        }
+        .st-ly__floatpop.is-open {
+            display: flex;
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+        .st-ly__floatpop[hidden] {
+            display: none !important;
+        }
+        .st-ly__floatpop__head {
             display: flex;
             align-items: center;
-            justify-content: flex-end;
-            gap: 8px;
-            padding: 8px 10px;
-            box-sizing: border-box;
-            border: 1px solid var(--studio-border);
-            border-radius: 8px;
-            background: var(--studio-elev-1, #2a2a2f);
+            justify-content: space-between;
+            height: 40px;
+            padding: 0 8px 0 12px;
+            border-bottom: 1px solid var(--studio-border, #e5e5e7);
         }
-
-        .st-ly__orderpop[hidden] {
-            display: none !important;
+        .st-ly__floatpop__title {
+            font-size: 15px;
+            font-weight: 600;
+            letter-spacing: .2px;
+            color: var(--studio-text-1, #1a1a1f);
         }
-
-        /* Flex child Sizing 自訂彈出框 */
-        .st-ly__sizingpop {
-            padding: 10px;
-            box-sizing: border-box;
-            border: 1px solid var(--studio-border);
-            border-radius: 8px;
-            background: var(--studio-elev-1, #2a2a2f);
+        .st-ly__floatpop__close {
+            width: 28px;
+            height: 28px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+            border: 0;
+            border-radius: 6px;
+            background: transparent;
+            color: var(--studio-text-2, #6b6b73);
+            cursor: pointer;
         }
-        .st-ly__sizingpop[hidden] {
-            display: none !important;
+        .st-ly__floatpop__close:hover {
+            background: var(--studio-hover, #f2f2f5);
+            color: var(--studio-text-1);
         }
-        .st-ly__popgrid {
+        .st-ly__floatpop__close svg { width: 15px; height: 15px; }
+        .st-ly__floatpop__body {
             display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 8px;
+            grid-template-columns: 1fr 1fr 1.5fr;
+            gap: var(--spacing-9);
+            box-sizing: border-box;
+            min-width: 0px;
+            min-height: 0px;
+            padding: var(--panel-padding);
         }
+        .st-ly__orderfloatpop__body {
+            display: grid;
+            grid-template-columns: 4fr 6fr;
+            gap: var(--spacing-5);
+            box-sizing: border-box;
+            min-width: 0px;
+            min-height: 0px;
+            padding: var(--panel-padding);
+        }
+        /* 浮層欄位：標籤在上、控制框在下（比照面板欄位） */
         .st-ly__popfield {
             display: flex;
             flex-direction: column;
             gap: 5px;
             min-width: 0;
         }
-        .st-ly__popfield .st-sz__control {
-            padding-left: 8px;
+        .st-ly__popfield > .st-ly__label {
+            display: inline-flex;
+            align-items: center;
+            align-self: flex-start;
+            width: fit-content;
+            max-width: 100%;
+            padding: 3px 7px;
+            border-radius: 5px;
+            font-size: 10.5px;
+            font-weight: 500;
+            line-height: 1.35;
+            letter-spacing: .1px;
+            color: var(--studio-text-2, #6b6b73);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .st-ly__popfield > .st-ly__label.is-set {
+            background: color-mix(in srgb, var(--studio-accent, #6d5cf6) 12%, #ffffff);
+            color: var(--studio-accent, #6d5cf6);
         }
         .st-ly__popfield .st-sz__control input {
             min-width: 0;
@@ -14371,6 +14439,170 @@
                 const v = sel ? String(studioEffProp(sel, prop) || '').trim().toLowerCase() : '';
                 studioSetKwMenuMark(prop, v);
             }
+
+            /* ===== 共用：懸浮自訂浮層（Sizing／Order）=====
+               比照 Typo 扇區「進階排版」（.st-tyadv）：開啟時把浮層移到
+               document.body 並以錨點按鈕定位，關閉後維持隱藏。 */
+            const STUDIO_FP_CLOSE_ICO = '<svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg>';
+            function studioPositionFloatPop(pop, anchor) {
+                if (!pop || !anchor) return;
+                const w = pop.offsetWidth || 240;
+                const h = pop.offsetHeight || 200;
+                const r = anchor.getBoundingClientRect();
+                let left = r.right + 8;
+                if (left + w > window.innerWidth - 8) left = r.left - w - 8;
+                if (left < 8) left = Math.max(8, window.innerWidth - w - 8);
+                let top = r.bottom + 8;
+                if (top + h > window.innerHeight - 8) top = r.top - h - 8;
+                if (top < 8) top = 8;
+                pop.style.left = Math.round(left) + 'px';
+                pop.style.top = Math.round(top) + 'px';
+            }
+            function studioOpenFloatPop(pop, anchor) {
+                if (!pop) return;
+                if (pop.__fpCloseTimer) { clearTimeout(pop.__fpCloseTimer); pop.__fpCloseTimer = 0; }
+                if (window.customElements && customElements.upgrade) customElements.upgrade(pop);
+                document.body.appendChild(pop);
+                pop.hidden = false;
+                pop.style.display = 'flex';
+                requestAnimationFrame(function () {
+                    studioPositionFloatPop(pop, anchor);
+                    pop.classList.add('is-open');
+                });
+            }
+            function studioCloseFloatPop(pop) {
+                if (!pop || pop.hidden) return;
+                pop.classList.remove('is-open');
+                if (pop.__fpCloseTimer) clearTimeout(pop.__fpCloseTimer);
+                pop.__fpCloseTimer = setTimeout(function () {
+                    pop.__fpCloseTimer = 0;
+                    pop.hidden = true;
+                    pop.style.display = '';
+                }, 180);
+            }
+            /* 共用：帶單位循環與關鍵字選單的自訂欄位（比照 Size 扇區的 Width／Height）。
+               輸入框只放數字／關鍵字，單位由右側單位鈕呈現，點單位鈕在 units 清單中
+               循環（'' 代表無單位，顯示為 ×）；輸入框為空或目前是關鍵字時彈出關鍵字選單。
+               cfg：{ input, unitBtn, kwMenu, label, prop, units, defaultUnit,
+                      keywords, allowNegative, integer, commit(v), getApplied(), repaint() } */
+            function studioBindFloatField(cfg) {
+                const input = cfg.input;
+                if (!input) return null;
+                const unitBtn = cfg.unitBtn || null;
+                const kwMenu = cfg.kwMenu || null;
+                const label = cfg.label || null;
+                const UNITS = (cfg.units || []).slice();
+                const KW = (cfg.keywords || []).slice();
+                const allowNeg = !!cfg.allowNegative;
+                const isInt = !!cfg.integer;
+                const defUnit = (cfg.defaultUnit != null) ? cfg.defaultUnit : (UNITS.length ? UNITS[0] : '');
+                const state = { unit: defUnit, lastNum: null, lastKw: '' };
+                function unitText(u) { return u === '' ? '×' : String(u).toUpperCase(); }
+                function inKW(v) { return v !== '' && KW.indexOf(v) !== -1; }
+                function inUnit(u) { return UNITS.indexOf(u) !== -1; }
+                function splitLen(v) {
+                    const s = String(v == null ? '' : v).trim().replace(/\s+/g, '');
+                    const m = /^(-?(?:\d+|\d*\.\d+))([a-z%]*)$/i.exec(s);
+                    if (!m) return null;
+                    if (!allowNeg && m[1].charAt(0) === '-') return null;
+                    return { num: parseFloat(m[1]), unit: (m[2] || '').toLowerCase() };
+                }
+                function fmt(n) { return isInt ? String(Math.round(n)) : String(Math.round(n * 1000) / 1000); }
+                function dash() {
+                    if (!unitBtn) return;
+                    unitBtn.textContent = '-';
+                    unitBtn.classList.add('is-dash');
+                    unitBtn.classList.remove('is-unit');
+                }
+                function paintUnitBtn(v) {
+                    if (!unitBtn) return;
+                    const low = String(v == null ? '' : v).trim().toLowerCase();
+                    if (inKW(low)) { dash(); return; }
+                    const p = splitLen(low);
+                    if (low === '' || p) {
+                        unitBtn.textContent = unitText(state.unit);
+                        unitBtn.classList.remove('is-dash');
+                        unitBtn.classList.add('is-unit');
+                    } else { dash(); }
+                }
+                function sync(raw) {
+                    const s = String(raw == null ? '' : raw).trim();
+                    const low = s.toLowerCase();
+                    if (label) label.classList.toggle('is-set', s !== '');
+                    studioSetKwMenuMark(cfg.prop, inKW(low) ? low : '');
+                    if (inKW(low)) {
+                        dash();
+                        if (document.activeElement !== input) input.value = low;
+                        return;
+                    }
+                    const p = splitLen(s);
+                    if (p && p.unit && inUnit(p.unit)) state.unit = p.unit;
+                    paintUnitBtn(s);
+                    if (document.activeElement !== input) input.value = p ? fmt(p.num) : s;
+                }
+                function commitInput() {
+                    const raw = String(input.value || '').trim();
+                    const low = raw.toLowerCase();
+                    if (raw === '') { state.lastNum = null; state.lastKw = ''; cfg.commit(''); return true; }
+                    if (inKW(low)) { state.lastKw = low; state.lastNum = null; cfg.commit(low); return true; }
+                    const p = splitLen(raw);
+                    if (!p) return false;
+                    let outUnit = state.unit;
+                    if (p.unit) outUnit = inUnit(p.unit) ? p.unit : state.unit;
+                    if (p.unit && inUnit(p.unit)) state.unit = p.unit;
+                    state.lastNum = p.num; state.lastKw = '';
+                    cfg.commit(fmt(p.num) + outUnit);
+                    return true;
+                }
+                function cycleUnit() {
+                    if (!unitBtn || UNITS.length < 2) return;
+                    const p = splitLen(String(input.value || '').trim());
+                    if (!p) return;
+                    const idx = Math.max(0, UNITS.indexOf(state.unit));
+                    state.unit = UNITS[(idx + 1) % UNITS.length];
+                    input.value = fmt(p.num);
+                    cfg.commit(fmt(p.num) + state.unit);
+                    paintUnitBtn(input.value);
+                }
+                function setKw(kw) {
+                    input.value = kw;
+                    commitInput();
+                    if (cfg.repaint) cfg.repaint();
+                }
+                input.addEventListener('focus', function () {
+                    const v = String(input.value || '').trim().toLowerCase();
+                    if (kwMenu && (v === '' || inKW(v))) kwMenu.style.display = 'block';
+                });
+                input.addEventListener('input', function () {
+                    const v = String(input.value || '').trim().toLowerCase();
+                    if (kwMenu) kwMenu.style.display = (v === '' || inKW(v)) ? 'block' : 'none';
+                    paintUnitBtn(input.value);
+                    if (label) label.classList.toggle('is-set', String(input.value || '').trim() !== '');
+                });
+                input.addEventListener('blur', function () {
+                    if (String(input.value || '').trim() === '') {
+                        /* 比照 Size 扇區：只有「元件自身的宣告」仍在時才還原記憶值，
+                           由 class 規則帶來的值不算，避免反過來覆蓋規則。 */
+                        const sel = editor.getSelected();
+                        const declared = sel ? String(studioRawProp(sel, cfg.prop) || '').trim() : '';
+                        if (declared) {
+                            if (state.lastNum != null) input.value = fmt(state.lastNum);
+                            else if (state.lastKw) input.value = state.lastKw;
+                        }
+                    }
+                    if (!commitInput()) {
+                        input.value = String(cfg.getApplied() || '').trim();
+                        const ctl = input.closest('.st-sz__control');
+                        if (ctl) { ctl.classList.add('is-invalid'); setTimeout(function () { ctl.classList.remove('is-invalid'); }, 900); }
+                    }
+                    setTimeout(function () { if (kwMenu) kwMenu.style.display = 'none'; }, 150);
+                    if (cfg.repaint) cfg.repaint();
+                });
+                input.addEventListener('keydown', function (e) {
+                    if (e.key === 'Enter') { e.preventDefault(); input.blur(); }
+                });
+                return { sync: sync, setKw: setKw, cycleUnit: cycleUnit, state: state };
+            }
             /* 從「命中這個元件的樣式規則」移除屬性宣告。
                為什麼需要這一層：面板的讀值口徑是「inline ＋ 命中該元件的樣式規則」
                （studioEffProp / studioDeclVal），但 Reset value 原本只刪元素自己的
@@ -18154,9 +18386,9 @@
                     aEnd: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" fill="none"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" d="M5.4 1.5H4.1a1.3 1.3 0 0 0-1.3 1.3v7.8a1.3 1.3 0 0 0 1.3 1.3h1.3a1.3 1.3 0 0 0 1.3-1.3V2.8a1.3 1.3 0 0 0-1.3-1.3ZM11.9 6.05h-1.3a1.3 1.3 0 0 0-1.3 1.3v3.25a1.3 1.3 0 0 0 1.3 1.3h1.3a1.3 1.3 0 0 0 1.3-1.3V7.35a1.3 1.3 0 0 0-1.3-1.3ZM14.5 14.5h-13"></path></svg>',
                     aStretch: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" fill="none"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" d="M5.333 1.333H4c-.736 0-1.333.597-1.333 1.334v10.666c0 .737.597 1.334 1.333 1.334h1.333c.737 0 1.334-.597 1.334-1.334V2.667c0-.737-.597-1.334-1.334-1.334ZM12 1.333h-1.333c-.737 0-1.334.597-1.334 1.334v10.666c0 .737.597 1.334 1.334 1.334H12c.736 0 1.333-.597 1.333-1.334V2.667c0-.737-.597-1.334-1.333-1.334Z"></path></svg>',
                     aBaseline: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" fill="none"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" d="M1.5 8h13M6.7 8.06v5.14a1.3 1.3 0 0 1-1.3 1.3H4.1a1.3 1.3 0 0 1-1.3-1.3V8.205M6.7 5.4V2.8a1.3 1.3 0 0 0-1.3-1.3H4.1a1.3 1.3 0 0 0-1.3 1.3v2.6M13.2 8.108v3.142a1.3 1.3 0 0 1-1.3 1.3h-1.3a1.3 1.3 0 0 1-1.3-1.3V8.108M13.2 5.4V2.8a1.3 1.3 0 0 0-1.3-1.3h-1.3a1.3 1.3 0 0 0-1.3 1.3v2.6"></path><path fill="currentColor" d="M2.737 14.024V8.231h3.89v5.793h-3.89ZM9.44 12.085V8h3.89v4.085H9.44Z"></path></svg>',
-                    szFixed: '<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-                    szGrow: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>',
-                    szShrink: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M19 13H5v-2h14v2z"/></svg>',
+                    szFixed: '<svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>',
+                    szGrow: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" fill="none"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" d="M4 8h4M6 10 4 8l2-2M12 8H8M10 6l2 2-2 2M2 14V2M14.003 14V2"></path></svg>',
+                    szShrink: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" fill="none"><path fill="currentColor" fill-rule="evenodd" d="M8 1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-1 0v-1A.5.5 0 0 1 8 1ZM1.333 7.5a.5.5 0 0 0 0 1h2.793L2.98 9.646a.5.5 0 0 0 .707.708l2-2a.499.499 0 0 0 .146-.351v-.006a.498.498 0 0 0-.146-.35l-2-2a.5.5 0 1 0-.707.707L4.126 7.5H1.333Zm8.834.503a.496.496 0 0 0 .146.35l2 2a.5.5 0 0 0 .707-.707L11.874 8.5h2.793a.5.5 0 1 0 0-1h-2.793l1.146-1.146a.5.5 0 1 0-.707-.708l-2 2a.498.498 0 0 0-.146.351v.006ZM8.5 5.5a.5.5 0 0 0-1 0v1a.5.5 0 0 0 1 0v-1ZM8 9a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-1 0v-1A.5.5 0 0 1 8 9Zm.5 4.5a.5.5 0 0 0-1 0v1a.5.5 0 0 0 1 0v-1Z" clip-rule="evenodd"></path></svg>',
                     oFirst: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M4 5h2v14H4V5zm5 4h3.5v10H9V9zm6 3h3.5v7H15v-7z"/></svg>',
                     oLast: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M18 5h2v14h-2V5zM5 12h3.5v7H5v-7zm6-3h3.5v10H11V9z"/></svg>',
                     dots: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 16a2 2 0 110 4 2 2 0 010-4zm0-6a2 2 0 110 4 2 2 0 010-4zm0-6a2 2 0 110 4 2 2 0 010-4z"/></svg>',
@@ -18194,11 +18426,15 @@
                     '      <button type="button" class="st-ly__btn" data-act="sizing-more" title="自訂">' + ICO.dots + '</button>',
                     '    </div>',
                     '  </div>',
-                    '  <div class="st-ly__sizingpop" data-sizing-pop hidden>',
-                    '    <div class="st-ly__popgrid">',
-                    '      <label class="st-ly__popfield"><span class="st-ly__label">Grow</span><input type="number" class="st-ly__num" data-prop="flex-grow" step="0.1" placeholder="0"></label>',
-                    '      <label class="st-ly__popfield"><span class="st-ly__label">Shrink</span><input type="number" class="st-ly__num" data-prop="flex-shrink" step="0.1" placeholder="1"></label>',
-                    '      <label class="st-ly__popfield"><span class="st-ly__label">Basis</span><span class="st-sz__control"><input type="text" data-prop="flex-basis" placeholder="auto"><button type="button" class="st-ly__iconbtn" data-clear="flex-basis" title="清除">' + ICO.minus + '</button></span></label>',
+                    '  <div class="st-ly__floatpop" data-sizing-pop hidden role="dialog" aria-label="Flex sizing">',
+                    '    <div class="st-ly__floatpop__head">',
+                    '      <span class="st-ly__floatpop__title">Sizing</span>',
+                    '      <button type="button" class="st-ly__floatpop__close" data-fp-close title="關閉" aria-label="關閉">' + STUDIO_FP_CLOSE_ICO + '</button>',
+                    '    </div>',
+                    '    <div class="st-ly__floatpop__body">',
+                    '      <label class="st-ly__popfield"><span class="st-ly__label" data-fp-label="flex-grow">Grow</span><span class="st-sz__control st-sz__len"><input type="text" data-prop="flex-grow" inputmode="decimal" placeholder="0" spellcheck="false" autocomplete="off"><button type="button" class="st-sz__len-unit" data-fp-unit="flex-grow" title="切換單位">×</button><div class="st-ly__dd-menu st-ly__btns st-sz__kw-menu" data-kw-prop="flex-grow" style="display: none; position: absolute; top: 100%; left: 0; right: 0; margin-top: 4px; background: var(--studio-elev-1, white); border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 100; padding: 4px 0;"><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="initial"><span class="st-ly__dd-label">initial</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="inherit"><span class="st-ly__dd-label">inherit</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="unset"><span class="st-ly__dd-label">unset</span></button></div></span></label>',
+                    '      <label class="st-ly__popfield"><span class="st-ly__label" data-fp-label="flex-shrink">Shrink</span><span class="st-sz__control st-sz__len"><input type="text" data-prop="flex-shrink" inputmode="decimal" placeholder="1" spellcheck="false" autocomplete="off"><button type="button" class="st-sz__len-unit" data-fp-unit="flex-shrink" title="切換單位">×</button><div class="st-ly__dd-menu st-ly__btns st-sz__kw-menu" data-kw-prop="flex-shrink" style="display: none; position: absolute; top: 100%; left: 0; right: 0; margin-top: 4px; background: var(--studio-elev-1, white); border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 100; padding: 4px 0;"><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="initial"><span class="st-ly__dd-label">initial</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="inherit"><span class="st-ly__dd-label">inherit</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="unset"><span class="st-ly__dd-label">unset</span></button></div></span></label>',
+                    '      <label class="st-ly__popfield"><span class="st-ly__label" data-fp-label="flex-basis">Basis</span><span class="st-sz__control st-sz__len"><input type="text" data-prop="flex-basis" placeholder="auto" spellcheck="false" autocomplete="off"><button type="button" class="st-sz__len-unit" data-fp-unit="flex-basis" title="切換單位">PX</button><div class="st-ly__dd-menu st-ly__btns st-sz__kw-menu" data-kw-prop="flex-basis" style="display: none; position: absolute; top: 100%; left: 0; right: 0; margin-top: 4px; background: var(--studio-elev-1, white); border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 100; padding: 4px 0;"><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="auto"><span class="st-ly__dd-label">auto</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="content"><span class="st-ly__dd-label">content</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="fit-content"><span class="st-ly__dd-label">fit-content</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="initial"><span class="st-ly__dd-label">initial</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="inherit"><span class="st-ly__dd-label">inherit</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="max-content"><span class="st-ly__dd-label">max-content</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="min-content"><span class="st-ly__dd-label">min-content</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="unset"><span class="st-ly__dd-label">unset</span></button></div></span></label>',
                     '    </div>',
                     '  </div>',
                     '  <div class="st-ly__row st-ly__gtf38fr">',
@@ -18210,9 +18446,14 @@
                     '      <button type="button" class="st-ly__btn" data-act="order-more" title="自訂 order">' + ICO.dots + '</button>',
                     '    </div>',
                     '  </div>',
-                    '  <div class="st-ly__orderpop" data-order-pop hidden>',
-                    '    <div class="st-ly__label">order</div>',
-                    '    <input type="number" class="st-ly__num" data-prop="order-custom" step="1" placeholder="0">',
+                    '  <div class="st-ly__floatpop" data-order-pop hidden role="dialog" aria-label="Custom order">',
+                    '    <div class="st-ly__floatpop__head">',
+                    '      <span class="st-ly__floatpop__title">Order</span>',
+                    '      <button type="button" class="st-ly__floatpop__close" data-fp-close title="關閉" aria-label="關閉">' + STUDIO_FP_CLOSE_ICO + '</button>',
+                    '    </div>',
+                    '    <div class="st-ly__orderfloatpop__body">',
+                    '      <label class="st-ly__popfield"><span class="st-ly__label" data-fp-label="order">Order</span><span class="st-sz__control st-sz__len"><input type="text" data-prop="order" inputmode="numeric" placeholder="0" spellcheck="false" autocomplete="off"><div class="st-ly__dd-menu st-ly__btns st-sz__kw-menu" data-kw-prop="order" style="display: none; position: absolute; top: 100%; left: 0; right: 0; margin-top: 4px; background: var(--studio-elev-1, white); border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 100; padding: 4px 0;"><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="initial"><span class="st-ly__dd-label">initial</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="inherit"><span class="st-ly__dd-label">inherit</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="unset"><span class="st-ly__dd-label">unset</span></button></div></span></label>',
+                    '    </div>',
                     '  </div>',
                     '</div>',
                     '   </div>',
@@ -18224,11 +18465,12 @@
                 const $ = (sel, el = root) => el.querySelector(sel);
                 const $$ = (sel, el = root) => Array.prototype.slice.call(el.querySelectorAll(sel));
                 const orderPop = $('[data-order-pop]');
-                const orderCustom = $('input[data-prop="order-custom"]');
                 const sizingPop = $('[data-sizing-pop]');
-                const growInp = $('input[data-prop="flex-grow"]');
-                const shrinkInp = $('input[data-prop="flex-shrink"]');
-                const basisInp = $('input[data-prop="flex-basis"]');
+                const orderInp = orderPop ? orderPop.querySelector('input[data-prop="order"]') : null;
+                const growInp = sizingPop ? sizingPop.querySelector('input[data-prop="flex-grow"]') : null;
+                const shrinkInp = sizingPop ? sizingPop.querySelector('input[data-prop="flex-shrink"]') : null;
+                const basisInp = sizingPop ? sizingPop.querySelector('input[data-prop="flex-basis"]') : null;
+                let growField = null, shrinkField = null, basisField = null, orderField = null;
                 const FC_PROPS = ['align-self', 'order', 'flex-grow', 'flex-shrink', 'flex-basis'];
 
                 /* 區塊按鍵（Justify / Align / Sizing / Order）的 Popover */
@@ -18379,9 +18621,9 @@
                             btn.classList.add('is-on');
                         }
                     });
-                    setInput(growInp, gRaw ? g : '');
-                    setInput(shrinkInp, shRaw ? sh : '');
-                    setInput(basisInp, (bRaw && bRaw !== 'auto') ? bRaw : '');
+                    if (growField) growField.sync(gEff || gRaw);
+                    if (shrinkField) shrinkField.sync(shEff || shRaw);
+                    if (basisField) basisField.sync(bEff || bRaw);
 
                     // Order 按钮高亮：默认Auto（order:0），Reset状态首键灰色
                     const orderRaw = rawProp('order');
@@ -18406,7 +18648,7 @@
                             btn.classList.add('is-on');
                         }
                     });
-                    if (orderCustom) orderCustom.value = orderRaw || '';
+                    if (orderField) orderField.sync(orderEff || orderRaw);
                 }
                 function setInput(inp, val) {
                     if (!inp) return;
@@ -18415,8 +18657,8 @@
                     if (inp.value !== v) inp.value = v;
                 }
                 function closePops() {
-                    if (orderPop) orderPop.hidden = true;
-                    if (sizingPop) sizingPop.hidden = true;
+                    studioCloseFloatPop(orderPop);
+                    studioCloseFloatPop(sizingPop);
                 }
 
                 root.addEventListener('click', e => {
@@ -18425,27 +18667,21 @@
                         root.classList.toggle('is-collapsed');
                         return;
                     }
-                    if (e.target.closest('[data-act="order-more"]')) {
+                    const orderMore = e.target.closest('[data-act="order-more"]');
+                    if (orderMore) {
+                        if (orderPop && !orderPop.hidden) { closePops(); return; }
                         closePops();
-                        orderPop.hidden = false;
-                        if (orderCustom) {
-                            orderCustom.value = read('order');
-                            orderCustom.focus();
-                            orderCustom.select();
-                        }
+                        if (orderInp) orderInp.value = read('order') || '';
+                        studioOpenFloatPop(orderPop, orderMore);
+                        if (orderInp) setTimeout(function () { orderInp.focus(); orderInp.select(); }, 0);
                         return;
                     }
-                    if (e.target.closest('[data-act="sizing-more"]')) {
+                    const sizingMore = e.target.closest('[data-act="sizing-more"]');
+                    if (sizingMore) {
+                        if (sizingPop && !sizingPop.hidden) { closePops(); return; }
                         closePops();
-                        sizingPop.hidden = false;
-                        if (growInp) growInp.focus();
-                        return;
-                    }
-                    const clr = e.target.closest('[data-clear="flex-basis"]');
-                    if (clr) {
-                        if (basisInp) basisInp.value = '';
-                        write('flex-basis', 'auto');
-                        paint();
+                        studioOpenFloatPop(sizingPop, sizingMore);
+                        if (growInp) setTimeout(function () { growInp.focus(); }, 0);
                         return;
                     }
                     const btn = e.target.closest('.st-ly__btn');
@@ -18489,29 +18725,60 @@
                     });
                     paint();
                 });
-                orderCustom && orderCustom.addEventListener('change', () => {
-                    const n = orderCustom.value.trim();
-                    write('order', n === '' ? '' : String(parseInt(n, 10)));
-                    paint();
-                });
-                growInp && growInp.addEventListener('change', () => {
-                    const n = parseFloat(growInp.value.trim());
-                    write('flex-grow', isNaN(n) ? '0' : String(n));
-                    paint();
-                });
-                shrinkInp && shrinkInp.addEventListener('change', () => {
-                    const n = parseFloat(shrinkInp.value.trim());
-                    write('flex-shrink', isNaN(n) ? '1' : String(n));
-                    paint();
-                });
-                basisInp && basisInp.addEventListener('change', () => {
-                    const v = basisInp.value.trim();
-                    write('flex-basis', v === '' ? 'auto' : v);
-                    paint();
-                });
+                /* 自訂欄位（Grow／Shrink／Basis／Order）：單位循環 + 關鍵字選單，
+                   寫入口徑與面板其他欄位一致（write + paint）。 */
+                function makeFpField(prop, units, defUnit, keywords, allowNegative, integer) {
+                    const pop = (prop === 'order') ? orderPop : sizingPop;
+                    if (!pop) return null;
+                    return studioBindFloatField({
+                        input: pop.querySelector('input[data-prop="' + prop + '"]'),
+                        unitBtn: pop.querySelector('[data-fp-unit="' + prop + '"]'),
+                        kwMenu: pop.querySelector('[data-kw-prop="' + prop + '"]'),
+                        label: pop.querySelector('[data-fp-label="' + prop + '"]'),
+                        prop: prop,
+                        units: units,
+                        defaultUnit: defUnit,
+                        keywords: keywords,
+                        allowNegative: allowNegative,
+                        integer: integer,
+                        commit: function (v) { write(prop, v); paint(); },
+                        getApplied: function () { return rawProp(prop) || read(prop); },
+                        repaint: paint
+                    });
+                }
+                growField = makeFpField('flex-grow', ['', 'px', 'em', 'rem', '%'], '', ['initial', 'inherit', 'unset'], false, false);
+                shrinkField = makeFpField('flex-shrink', ['', 'px', 'em', 'rem', '%'], '', ['initial', 'inherit', 'unset'], false, false);
+                basisField = makeFpField('flex-basis', ['px', 'em', 'rem', '%'], 'px', ['auto', 'content', 'fit-content', 'initial', 'inherit', 'max-content', 'min-content', 'unset'], false, false);
+                orderField = makeFpField('order', [], '', ['initial', 'inherit', 'unset'], true, true);
+                /* 浮層內部互動：關閉鈕、單位循環鈕、關鍵字項目 */
+                function wireFpPop(pop, map) {
+                    if (!pop) return;
+                    pop.addEventListener('click', function (e) {
+                        if (e.target.closest('[data-fp-close]')) { closePops(); return; }
+                        const ub = e.target.closest('[data-fp-unit]');
+                        if (ub) {
+                            const f = map[ub.getAttribute('data-fp-unit')];
+                            if (f) f.cycleUnit();
+                            return;
+                        }
+                        const kwItem = e.target.closest('.st-sz__kw-item');
+                        if (kwItem) {
+                            const menu = kwItem.closest('[data-kw-prop]');
+                            const prop = menu ? menu.getAttribute('data-kw-prop') : '';
+                            const f = map[prop];
+                            if (f) f.setKw(kwItem.getAttribute('data-kw'));
+                            if (menu) menu.style.display = 'none';
+                            return;
+                        }
+                    });
+                }
+                wireFpPop(sizingPop, { 'flex-grow': growField, 'flex-shrink': shrinkField, 'flex-basis': basisField });
+                wireFpPop(orderPop, { 'order': orderField });
                 document.addEventListener('click', e => {
-                    if (!root.contains(e.target)) closePops();
+                    const inPop = (orderPop && orderPop.contains(e.target)) || (sizingPop && sizingPop.contains(e.target));
+                    if (!root.contains(e.target) && !inPop) closePops();
                 });
+                document.addEventListener('keydown', e => { if (e.key === 'Escape') closePops(); });
 
                 editor.on('component:selected', () => { closePops(); paint(); });
                 editor.on('component:deselected', paint);
@@ -18691,9 +18958,14 @@
                     '</div>',
                     '   </div>',
                     '  </div>',
-                    '  <div class="st-ly__orderpop" data-order-pop hidden>',
-                    '    <div class="st-ly__label">order</div>',
-                    '    <input type="number" class="st-ly__num" data-prop="order-custom" step="1" placeholder="0">',
+                    '  <div class="st-ly__floatpop" data-order-pop hidden role="dialog" aria-label="Custom order">',
+                    '    <div class="st-ly__floatpop__head">',
+                    '      <span class="st-ly__floatpop__title">Custom order</span>',
+                    '      <button type="button" class="st-ly__floatpop__close" data-fp-close title="關閉" aria-label="關閉">' + STUDIO_FP_CLOSE_ICO + '</button>',
+                    '    </div>',
+                    '    <div class="st-ly__floatpop__body">',
+                    '      <label class="st-ly__popfield"><span class="st-ly__label" data-fp-label="order">Order</span><span class="st-sz__control st-sz__len"><input type="text" data-prop="order" inputmode="numeric" placeholder="0" spellcheck="false" autocomplete="off"><div class="st-ly__dd-menu st-ly__btns st-sz__kw-menu" data-kw-prop="order" style="display: none; position: absolute; top: 100%; left: 0; right: 0; margin-top: 4px; background: var(--studio-elev-1, white); border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 100; padding: 4px 0;"><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="initial"><span class="st-ly__dd-label">initial</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="inherit"><span class="st-ly__dd-label">inherit</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="unset"><span class="st-ly__dd-label">unset</span></button></div></span></label>',
+                    '    </div>',
                     '  </div>',
                     '</div>'
                 ].join('');
@@ -18704,7 +18976,8 @@
                 const $ = (sel, el = root) => el.querySelector(sel);
                 const $$ = (sel, el = root) => Array.prototype.slice.call(el.querySelectorAll(sel));
                 const orderPop = $('[data-order-pop]');
-                const orderCustom = $('input[data-prop="order-custom"]');
+                const orderInp = orderPop ? orderPop.querySelector('input[data-prop="order"]') : null;
+                let orderField = null;
 
                 const FC_PROPS = ['justify-self', 'align-self', 'order'];
 
@@ -19268,7 +19541,7 @@
                     paint();
                 }
                 function closePops() {
-                    if (orderPop) orderPop.hidden = true;
+                    studioCloseFloatPop(orderPop);
                 }
 
                 let paintRaf = 0;
@@ -19321,7 +19594,7 @@
                     studioPaintBlock(root, 'justify', STUDIO_BLOCKS.justify.isSet(String(rawProp('justify-self') || read('justify-self') || '').trim()));
                     studioPaintBlock(root, 'align', STUDIO_BLOCKS.align.isSet(String(rawProp('align-self') || read('align-self') || '').trim()));
                     studioPaintBlock(root, 'order', STUDIO_BLOCKS.order.isSet(String(rawProp('order') || read('order') || '').trim()));
-                    if (orderCustom) orderCustom.value = rawProp('order') || '';
+                    if (orderField) orderField.sync(read('order') || rawProp('order'));
                     paintPos(isGridChild);
                 }
 
@@ -19331,14 +19604,13 @@
                         root.classList.toggle('is-collapsed');
                         return;
                     }
-                    if (e.target.closest('[data-act="order-more"]')) {
+                    const orderMore = e.target.closest('[data-act="order-more"]');
+                    if (orderMore) {
+                        if (orderPop && !orderPop.hidden) { closePops(); return; }
                         closePops();
-                        orderPop.hidden = false;
-                        if (orderCustom) {
-                            orderCustom.value = read('order');
-                            orderCustom.focus();
-                            orderCustom.select();
-                        }
+                        if (orderInp) orderInp.value = read('order') || '';
+                        studioOpenFloatPop(orderPop, orderMore);
+                        if (orderInp) setTimeout(function () { orderInp.focus(); orderInp.select(); }, 0);
                         return;
                     }
                     const gcTab = e.target.closest('.st-gc__tab');
@@ -19385,11 +19657,33 @@
                     props.forEach(p => write(p, ''));
                     paint();
                 });
-                orderCustom.addEventListener('change', () => {
-                    const n = orderCustom.value.trim();
-                    write('order', n === '' ? '' : String(parseInt(n, 10)));
-                    paint();
+                orderField = studioBindFloatField({
+                    input: orderInp,
+                    unitBtn: null,
+                    kwMenu: orderPop ? orderPop.querySelector('[data-kw-prop="order"]') : null,
+                    label: orderPop ? orderPop.querySelector('[data-fp-label="order"]') : null,
+                    prop: 'order',
+                    units: [],
+                    defaultUnit: '',
+                    keywords: ['initial', 'inherit', 'unset'],
+                    allowNegative: true,
+                    integer: true,
+                    commit: function (v) { write('order', v); paint(); },
+                    getApplied: function () { return rawProp('order') || read('order'); },
+                    repaint: paint
                 });
+                if (orderPop) {
+                    orderPop.addEventListener('click', function (e) {
+                        if (e.target.closest('[data-fp-close]')) { closePops(); return; }
+                        const kwItem = e.target.closest('.st-sz__kw-item');
+                        if (kwItem) {
+                            if (orderField) orderField.setKw(kwItem.getAttribute('data-kw'));
+                            const menu = kwItem.closest('[data-kw-prop]');
+                            if (menu) menu.style.display = 'none';
+                            return;
+                        }
+                    });
+                }
                 [spanCol, spanRow].forEach(inp => {
                     if (!inp) return;
                     inp.addEventListener('change', () => {
@@ -19497,8 +19791,9 @@
                     });
                 }
                 document.addEventListener('click', e => {
-                    if (!root.contains(e.target)) closePops();
+                    if (!root.contains(e.target) && (!orderPop || !orderPop.contains(e.target))) closePops();
                 });
+                document.addEventListener('keydown', e => { if (e.key === 'Escape') closePops(); });
 
                 editor.on('component:selected', () => { closePops(); paint(); });
                 editor.on('component:deselected', paint);
@@ -22176,11 +22471,14 @@
                     /* Color 標籤三態排在 famPaint()（內含 studioSyncPropStates）之後，
                        由 tyPaintColorLabel 以 tyTriState 覆寫 is-set／is-default。 */
                     tyPaintColorLabel(sel);
-                    /* 扇區標題圓點：與晶片同口徑（以使用者規則為準的三態）——
-                       任一 Typo 相關屬性只要「元素自身宣告」或「使用者規則沿繼承鏈提供」
-                       就點亮；使用者完全沒配置（只剩框架／瀏覽器預設）時熄滅。
-                       如此與進階排版浮層晶片完全同調：class 規則設了 typo 屬性時，
-                       晶片亮、圓點也亮，不再出現「晶片亮、圓點不亮」的不一致。 */
+                    /* 扇區標題圓點：只認「元素自身宣告」（紫色 .is-set）——
+                       任一 Typo 屬性由元素 inline 或命中該元素的規則宣告時才點亮；
+                       由祖先或全域規則（:root / html / body）繼承來的值只讓晶片轉灰
+                       （.is-default），不點亮圓點。否則整份專案只要有一條 body 字體／
+                       色彩規則，Typo 圓點就會對所有元素恆亮，出現「底下晶片全灰、
+                       按鍵全不亮，圓點卻亮」的不一致。
+                       與 Space／Position 扇區同一口徑：那兩扇區也用 tyTriState，但屬性
+                       皆非繼承，tyTriState 只會回 'set' 或 ''，等義於此處的 === 'set'。 */
                     const tyHeadDot = root.querySelector('.st-ly__head-title .st-prop-label__dot');
                     if (tyHeadDot) {
                         const tyProps = [
@@ -22191,7 +22489,7 @@
                             'white-space-collapse', 'text-wrap-mode', 'text-wrap-style',
                             'direction', 'hyphens', 'text-overflow'
                         ];
-                        const tyAnySet = !!(sel && tyProps.some(p => tyTriState(sel, p) !== ''));
+                        const tyAnySet = !!(sel && tyProps.some(p => tyTriState(sel, p) === 'set'));
                         tyHeadDot.classList.toggle('is-on', tyAnySet);
                     }
                 }
