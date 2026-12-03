@@ -1991,26 +1991,16 @@
             min-height: 0px;
             padding: 12px;
         }
-        /* 自訂 Order：標籤晶片在左、輸入框在右，輸入框佔滿剩餘寬度。
-           舊版是 grid 4fr/6fr 只有一個欄位，欄位只佔左側四成、
-           右側整個空掉，看起來像沒做完。 */
-        .st-ly__orderfloatpop__body > .st-ly__popfield {
-            flex: 1 1 auto;
-            flex-direction: row;
-            align-items: center;
-            gap: 8px;
-            width: 100%;
-        }
-        .st-ly__orderfloatpop__body > .st-ly__popfield > .st-ly__label {
-            flex: 0 0 auto;
-            align-self: center;
-        }
-        .st-ly__orderfloatpop__body > .st-ly__popfield > .st-sz__control {
-            flex: 1 1 auto;
-            min-width: 0;
-        }
-        .st-ly__orderfloatpop__body .st-sz__kw-menu {
-            min-width: 160px;
+        /* 自訂 Sizing／Order 浮層的關鍵字選單：排版統一比照 Size 扇區的 .st-ly__dd-menu。
+           選單由 studioBindFloatField 改掛到浮層根元素（.st-ly__floatpop，position:fixed
+           ＝定位基準），水平位置由 showKwMenu 指定為編輯框內文區左右緣（left/right），
+           不再以窄欄位的輸入框為定位基準而飄出浮層外；垂直位置貼齊輸入框
+           （向下展開／空間不足時向上翻轉）。
+           高度上限＋內部捲動防止長選單（Basis 8 個關鍵字）被視窗邊緣裁切。 */
+        .st-ly__floatpop .st-ly__dd-menu.st-ly__btns {
+            max-height: 240px;
+            overflow: hidden;
+            overflow-y: auto;
         }
         /* 浮層欄位：標籤在上、控制框在下（比照面板欄位） */
         .st-ly__popfield {
@@ -2019,7 +2009,8 @@
             gap: 5px;
             min-width: 0;
         }
-        .st-ly__popfield > .st-ly__label {
+        .st-ly__popfield > .st-ly__label,
+        .st-ly__orderfloatpop__body > .st-ly__label {
             display: inline-flex;
             align-items: center;
             align-self: flex-start;
@@ -2036,11 +2027,23 @@
             overflow: hidden;
             text-overflow: ellipsis;
         }
-        .st-ly__popfield > .st-ly__label.is-set {
+        .st-ly__popfield > .st-ly__label.is-set,
+        .st-ly__orderfloatpop__body > .st-ly__label.is-set {
             background: color-mix(in srgb, var(--studio-accent, #6d5cf6) 12%, #ffffff);
             color: var(--studio-accent, #6d5cf6);
         }
         .st-ly__popfield .st-sz__control input {
+            min-width: 0;
+        }
+        /* 自訂 Order：不包 label 容器，標籤晶片 st-ly__label 直接作為 grid 左欄子元素，
+           輸入框置於右欄（4fr/6fr）佔滿右側空間。
+           此規則放在共用晶片樣式之後，align-self 才能覆蓋 flex-start。 */
+        .st-ly__orderfloatpop__body > .st-ly__label {
+            align-self: center;
+            justify-self: start;
+        }
+        .st-ly__orderfloatpop__body > .st-sz__control {
+            align-self: center;
             min-width: 0;
         }
 
@@ -5494,9 +5497,17 @@
         .st-sz__len-unit.is-dash:hover { background: var(--studio-hover-soft); color: var(--studio-text-2); }
         .st-sz__control.st-sz__len.is-invalid { border-color: #e5484d; }
         .st-sz__len { position: relative; }
+        /* 關鍵字選單堆疊深度：一律高於編輯畫布／面板內其他浮層，
+           !important 用來覆蓋選單 template 上的 inline z-index:100 */
+        .st-sz__kw-menu {
+            z-index: 10010 !important;
+        }
         .st-sz__kw-menu .st-ly__btn {
             display: flex;
             align-items: center;
+            /* 選單項目文字靠左：覆蓋 .st-ly__btn 的 justify-content:center */
+            justify-content: flex-start;
+            text-align: left;
             gap: 8px;
             padding: 7px 14px;
             font-size: 12px;
@@ -5506,7 +5517,6 @@
             width: 100%;
             border: none;
             background: transparent;
-            text-align: left;
             border-radius: 0;
         }
         .st-sz__kw-menu .st-ly__btn:hover { background: var(--studio-hover); }
@@ -14521,6 +14531,15 @@
                 const isInt = !!cfg.integer;
                 const defUnit = (cfg.defaultUnit != null) ? cfg.defaultUnit : (UNITS.length ? UNITS[0] : '');
                 const state = { unit: defUnit, lastNum: null, lastKw: '' };
+                /* 關鍵字選單改掛到浮層（編輯框）根元素：
+                   浮層是 3 欄 grid（Grow｜Shrink｜Basis），每欄輸入框很窄，
+                   選單若續留輸入框的 control 內、以輸入框為定位基準，
+                   196px 的選單會整個往左（或往右）飄出浮層外。
+                   改掛到 .st-ly__floatpop（position:fixed ＝定位基準）後，
+                   水平位置完全相對於編輯框（showKwMenu 以內文區左右緣指定），
+                   垂直位置仍貼齊輸入框（下方展開／空間不足時向上翻轉）。 */
+                const pop = input.closest('.st-ly__floatpop');
+                if (pop && kwMenu && kwMenu.parentElement !== pop) pop.appendChild(kwMenu);
                 function unitText(u) { return u === '' ? '×' : String(u).toUpperCase(); }
                 function inKW(v) { return v !== '' && KW.indexOf(v) !== -1; }
                 function inUnit(u) { return UNITS.indexOf(u) !== -1; }
@@ -14595,24 +14614,45 @@
                     commitInput();
                     if (cfg.repaint) cfg.repaint();
                 }
-                /* 顯示關鍵字選單：輸入框下方空間不足時改為向上展開，
-                   避免選單被視窗底緣切掉（Basis 有 8 個關鍵字，選單最高）。 */
+                /* 顯示關鍵字選單：位置分兩個基準——
+                   水平：相對於編輯框（浮層）的內文區左右緣（body 元素的 rect），
+                         三個欄位共用同一個水平位置，不會跟著窄輸入框往左／往右飄出浮層。
+                   垂直：貼齊輸入框——預設向下展開（選單頂緣＝輸入框下緣＋4px），
+                         輸入框下方空間不足時向上翻轉（選單底緣＝輸入框上緣－4px）。
+                   高度上限依可用空間收斂（上限 240px），超出部分在選單內部捲動，
+                   兩個方向都不會被視窗邊緣裁切。 */
                 function showKwMenu() {
-                    if (!kwMenu) return;
+                    if (!kwMenu || !pop) return;
+                    kwMenu.style.maxHeight = '';
                     kwMenu.style.display = 'block';
+                    const popR = pop.getBoundingClientRect();
                     const r = input.getBoundingClientRect();
-                    const mh = kwMenu.offsetHeight || 0;
-                    if (mh && r.bottom + 4 + mh > window.innerHeight - 8) {
-                        kwMenu.style.top = 'auto';
-                        kwMenu.style.bottom = '100%';
-                        kwMenu.style.marginTop = '0';
-                        kwMenu.style.marginBottom = '4px';
+                    /* 水平：對齊浮層內文區（sizing／order 兩種 body 共用判定） */
+                    const bodyEl = pop.querySelector('.st-ly__floatpop__body, .st-ly__orderfloatpop__body');
+                    if (bodyEl) {
+                        const bR = bodyEl.getBoundingClientRect();
+                        kwMenu.style.left = (bR.left - popR.left) + 'px';
+                        kwMenu.style.right = (popR.right - bR.right) + 'px';
                     } else {
-                        kwMenu.style.top = '100%';
-                        kwMenu.style.bottom = 'auto';
-                        kwMenu.style.marginTop = '4px';
-                        kwMenu.style.marginBottom = '0';
+                        kwMenu.style.left = '12px';
+                        kwMenu.style.right = '12px';
                     }
+                    kwMenu.style.width = 'auto';
+                    kwMenu.style.marginTop = '0';
+                    kwMenu.style.marginBottom = '0';
+                    /* 垂直：先量自然高度再決定向下展開或向上翻轉 */
+                    const mh = kwMenu.offsetHeight || 0;
+                    const flipUp = !!mh && r.bottom + 4 + mh > window.innerHeight - 8;
+                    if (flipUp) {
+                        kwMenu.style.top = 'auto';
+                        kwMenu.style.bottom = (popR.bottom - r.top + 4) + 'px';
+                    } else {
+                        kwMenu.style.top = (r.bottom - popR.top + 4) + 'px';
+                        kwMenu.style.bottom = 'auto';
+                    }
+                    /* 高度上限：向下展開看輸入框以下空間、向上翻轉看輸入框以上空間 */
+                    const avail = flipUp ? (r.top - 12) : (window.innerHeight - r.bottom - 12);
+                    kwMenu.style.maxHeight = Math.max(120, Math.min(240, avail)) + 'px';
                 }
                 input.addEventListener('focus', function () {
                     const v = String(input.value || '').trim().toLowerCase();
@@ -15816,6 +15856,9 @@
                     props: ['border-radius', 'border-top-left-radius', 'border-top-right-radius', 'border-bottom-left-radius', 'border-bottom-right-radius'], multi: ['border-top-left-radius','border-top-right-radius','border-bottom-left-radius','border-bottom-right-radius'] },
                 'flex-direction':    { title: 'Direction',     code: 'flex-direction: row;',      desc: 'Main-axis direction of the flex container (row or column).',         mdn: 'https://developer.mozilla.org/docs/Web/CSS/flex-direction', init: 'row', defaults: ['row', ''] },
                 'flex-wrap':         { title: 'Flex wrap',     code: 'flex-wrap: nowrap;',        desc: 'Whether flex items wrap onto a new line when there is not enough space.', mdn: 'https://developer.mozilla.org/docs/Web/CSS/flex-wrap', init: 'nowrap', defaults: ['nowrap', ''] },
+                'flex-grow': { title: 'Flex grow', code: 'flex-grow: 0;', desc: 'Determines how much a flex item will grow relative to others.', mdn: 'https://developer.mozilla.org/docs/Web/CSS/flex-grow', init: '0', defaults: ['']},
+                'flex-shrink': { title: 'Flex shrink', code: 'flex-shrink: 1;', desc: 'Determines how much a flex item will shrink relative to others.', mdn: 'https://developer.mozilla.org/docs/Web/CSS/flex-shrink', init: '1', defaults: ['']},
+                'flex-basis': { title: 'Flex basis', code: 'flex-basis: auto;', desc: 'Sets the initial size of a flex item before free space is distributed.', mdn: 'https://developer.mozilla.org/docs/Web/CSS/flex-basis', init: 'auto', defaults: ['']},
                 'align-content':     { title: 'Align content', code: 'align-content: normal;',    desc: 'How extra cross-axis space is distributed across wrapped lines.',    mdn: 'https://developer.mozilla.org/docs/Web/CSS/align-content', init: 'normal', defaults: ['normal', ''] },
                 'align-items':       { title: 'Align items',   code: 'align-items: normal;',      desc: 'How items are aligned along the cross axis of the container.',       mdn: 'https://developer.mozilla.org/docs/Web/CSS/align-items', init: 'normal', defaults: ['normal', ''] },
                 'justify-content':   { title: 'Justify content', code: 'justify-content: normal;', desc: 'How items are distributed along the main axis of the container.',    mdn: 'https://developer.mozilla.org/docs/Web/CSS/justify-content', init: 'normal', defaults: ['normal', ''] },
@@ -18489,9 +18532,9 @@
                     '      <button type="button" class="st-ly__floatpop__close" data-fp-close title="關閉" aria-label="關閉">' + STUDIO_FP_CLOSE_ICO + '</button>',
                     '    </div>',
                     '    <div class="st-ly__floatpop__body">',
-                    '      <label class="st-ly__popfield"><span class="st-ly__label" data-fp-label="flex-grow">Grow</span><span class="st-sz__control st-sz__len"><input type="text" data-prop="flex-grow" inputmode="decimal" placeholder="0" spellcheck="false" autocomplete="off"><button type="button" class="st-sz__len-unit" data-fp-unit="flex-grow" title="切換單位">×</button><div class="st-ly__dd-menu st-ly__btns st-sz__kw-menu" data-kw-prop="flex-grow" style="display: none; position: absolute; top: 100%; left: 0; right: 0; margin-top: 4px; background: var(--studio-elev-1, white); border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 100; padding: 4px 0;"><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="initial"><span class="st-ly__dd-label">initial</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="inherit"><span class="st-ly__dd-label">inherit</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="unset"><span class="st-ly__dd-label">unset</span></button></div></span></label>',
-                    '      <label class="st-ly__popfield"><span class="st-ly__label" data-fp-label="flex-shrink">Shrink</span><span class="st-sz__control st-sz__len"><input type="text" data-prop="flex-shrink" inputmode="decimal" placeholder="1" spellcheck="false" autocomplete="off"><button type="button" class="st-sz__len-unit" data-fp-unit="flex-shrink" title="切換單位">×</button><div class="st-ly__dd-menu st-ly__btns st-sz__kw-menu" data-kw-prop="flex-shrink" style="display: none; position: absolute; top: 100%; left: auto; right: 0; margin-top: 4px; background: var(--studio-elev-1, white); border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 100; padding: 4px 0;"><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="initial"><span class="st-ly__dd-label">initial</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="inherit"><span class="st-ly__dd-label">inherit</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="unset"><span class="st-ly__dd-label">unset</span></button></div></span></label>',
-                    '      <label class="st-ly__popfield"><span class="st-ly__label" data-fp-label="flex-basis">Basis</span><span class="st-sz__control st-sz__len"><input type="text" data-prop="flex-basis" placeholder="auto" spellcheck="false" autocomplete="off"><button type="button" class="st-sz__len-unit" data-fp-unit="flex-basis" title="切換單位">PX</button><div class="st-ly__dd-menu st-ly__btns st-sz__kw-menu" data-kw-prop="flex-basis" style="display: none; position: absolute; top: 100%; left: 0; right: 0; margin-top: 4px; background: var(--studio-elev-1, white); border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 100; padding: 4px 0;"><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="auto"><span class="st-ly__dd-label">auto</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="content"><span class="st-ly__dd-label">content</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="fit-content"><span class="st-ly__dd-label">fit-content</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="initial"><span class="st-ly__dd-label">initial</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="inherit"><span class="st-ly__dd-label">inherit</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="max-content"><span class="st-ly__dd-label">max-content</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="min-content"><span class="st-ly__dd-label">min-content</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="unset"><span class="st-ly__dd-label">unset</span></button></div></span></label>',
+                    '      <label class="st-ly__popfield"><button type="button" class="st-ly__label st-prop-label" data-fp-label="flex-grow">Grow</button><span class="st-sz__control st-sz__len"><input type="text" data-prop="flex-grow" inputmode="decimal" placeholder="0" spellcheck="false" autocomplete="off"><div class="st-ly__dd-menu st-ly__btns st-sz__kw-menu" data-kw-prop="flex-grow" style="display: none; position: absolute; top: 100%; left: auto; right: 0; margin-top: 4px; background: var(--studio-elev-1, white); border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 100; padding: 4px 0;"><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="initial"><span class="st-ly__dd-label">initial</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="inherit"><span class="st-ly__dd-label">inherit</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="unset"><span class="st-ly__dd-label">unset</span></button></div></span></label>',
+                    '      <label class="st-ly__popfield"><button type="button" class="st-ly__label st-prop-label" data-fp-label="flex-shrink">Shrink</button><span class="st-sz__control st-sz__len"><input type="text" data-prop="flex-shrink" inputmode="decimal" placeholder="1" spellcheck="false" autocomplete="off"><div class="st-ly__dd-menu st-ly__btns st-sz__kw-menu" data-kw-prop="flex-shrink" style="display: none; position: absolute; top: 100%; left: auto; right: 0; margin-top: 4px; background: var(--studio-elev-1, white); border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 100; padding: 4px 0;"><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="initial"><span class="st-ly__dd-label">initial</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="inherit"><span class="st-ly__dd-label">inherit</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="unset"><span class="st-ly__dd-label">unset</span></button></div></span></label>',
+                    '      <label class="st-ly__popfield"><button type="button" class="st-ly__label st-prop-label" data-fp-label="flex-basis">Basis</button><span class="st-sz__control st-sz__len"><input type="text" data-prop="flex-basis" placeholder="auto" spellcheck="false" autocomplete="off"><button type="button" class="st-sz__len-unit" data-fp-unit="flex-basis" title="切換單位">PX</button><div class="st-ly__dd-menu st-ly__btns st-sz__kw-menu" data-kw-prop="flex-basis" style="display: none; position: absolute; top: 100%; left: auto; right: 0; margin-top: 4px; background: var(--studio-elev-1, white); border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 100; padding: 4px 0;"><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="auto"><span class="st-ly__dd-label">auto</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="content"><span class="st-ly__dd-label">content</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="fit-content"><span class="st-ly__dd-label">fit-content</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="initial"><span class="st-ly__dd-label">initial</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="inherit"><span class="st-ly__dd-label">inherit</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="max-content"><span class="st-ly__dd-label">max-content</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="min-content"><span class="st-ly__dd-label">min-content</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="unset"><span class="st-ly__dd-label">unset</span></button></div></span></label>',
                     '    </div>',
                     '  </div>',
                     '  <div class="st-ly__row st-ly__gtf38fr">',
@@ -18509,7 +18552,7 @@
                     '      <button type="button" class="st-ly__floatpop__close" data-fp-close title="關閉" aria-label="關閉">' + STUDIO_FP_CLOSE_ICO + '</button>',
                     '    </div>',
                     '    <div class="st-ly__orderfloatpop__body">',
-                    '      <label class="st-ly__popfield"><span class="st-ly__label" data-fp-label="order">Order</span><span class="st-sz__control st-sz__len"><input type="text" data-prop="order" inputmode="numeric" placeholder="0" spellcheck="false" autocomplete="off"><div class="st-ly__dd-menu st-ly__btns st-sz__kw-menu" data-kw-prop="order" style="display: none; position: absolute; top: 100%; left: 0; right: 0; margin-top: 4px; background: var(--studio-elev-1, white); border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 100; padding: 4px 0;"><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="initial"><span class="st-ly__dd-label">initial</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="inherit"><span class="st-ly__dd-label">inherit</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="unset"><span class="st-ly__dd-label">unset</span></button></div></span></label>',
+                    '      <button type="button" class="st-ly__label st-prop-label" data-fp-label="order">Order</button><span class="st-sz__control st-sz__len"><input type="text" data-prop="order" inputmode="numeric" placeholder="0" spellcheck="false" autocomplete="off"><div class="st-ly__dd-menu st-ly__btns st-sz__kw-menu" data-kw-prop="order" style="display: none; position: absolute; top: 100%; left: auto; right: 0; margin-top: 4px; background: var(--studio-elev-1, white); border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 100; padding: 4px 0;"><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="initial"><span class="st-ly__dd-label">initial</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="inherit"><span class="st-ly__dd-label">inherit</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="unset"><span class="st-ly__dd-label">unset</span></button></div></span>',
                     '    </div>',
                     '  </div>',
                     '</div>',
@@ -18716,6 +18759,10 @@
                 function closePops() {
                     studioCloseFloatPop(orderPop);
                     studioCloseFloatPop(sizingPop);
+                    /* 關鍵字選單隨浮層收起：殘留 display:block 的話，
+                       下次開啟浮層時選單會立即出現在上次的舊位置（看起來像飄移） */
+                    $$('.st-sz__kw-menu', orderPop).forEach(m => { m.style.display = 'none'; });
+                    $$('.st-sz__kw-menu', sizingPop).forEach(m => { m.style.display = 'none'; });
                 }
 
                 root.addEventListener('click', e => {
@@ -18782,8 +18829,11 @@
                     });
                     paint();
                 });
-                /* 自訂欄位（Grow／Shrink／Basis／Order）：單位循環 + 關鍵字選單，
-                   寫入口徑與面板其他欄位一致（write + paint）。 */
+                /* 自訂欄位（Grow／Shrink／Basis／Order）：關鍵字選單；寫入口徑與面板其他欄位一致（write + paint）。
+                   Grow／Shrink／Order 是無單位數值，units 傳空陣列＝不掛單位鈕、不做單位循環
+                   （studioBindFloatField 在 unitBtn 缺席時 cycleUnit/paintUnitBtn 都是 no-op，
+                   輸入帶單位時 splitLen 仍會解析數值、outUnit 取空字串 → 只寫入純數字）；
+                   只有 Basis 保留 px/em/rem/% 單位循環。 */
                 function makeFpField(prop, units, defUnit, keywords, allowNegative, integer) {
                     const pop = (prop === 'order') ? orderPop : sizingPop;
                     if (!pop) return null;
@@ -18803,8 +18853,8 @@
                         repaint: paint
                     });
                 }
-                growField = makeFpField('flex-grow', ['', 'px', 'em', 'rem', '%'], '', ['initial', 'inherit', 'unset'], false, false);
-                shrinkField = makeFpField('flex-shrink', ['', 'px', 'em', 'rem', '%'], '', ['initial', 'inherit', 'unset'], false, false);
+                growField = makeFpField('flex-grow', [], '', ['initial', 'inherit', 'unset'], false, false);
+                shrinkField = makeFpField('flex-shrink', [], '', ['initial', 'inherit', 'unset'], false, false);
                 basisField = makeFpField('flex-basis', ['px', 'em', 'rem', '%'], 'px', ['auto', 'content', 'fit-content', 'initial', 'inherit', 'max-content', 'min-content', 'unset'], false, false);
                 orderField = makeFpField('order', [], '', ['initial', 'inherit', 'unset'], true, true);
                 /* 浮層內部互動：關閉鈕、單位循環鈕、關鍵字項目 */
@@ -19021,7 +19071,7 @@
                     '      <button type="button" class="st-ly__floatpop__close" data-fp-close title="關閉" aria-label="關閉">' + STUDIO_FP_CLOSE_ICO + '</button>',
                     '    </div>',
                     '    <div class="st-ly__orderfloatpop__body">',
-                    '      <label class="st-ly__popfield"><span class="st-ly__label" data-fp-label="order">Order</span><span class="st-sz__control st-sz__len"><input type="text" data-prop="order" inputmode="numeric" placeholder="0" spellcheck="false" autocomplete="off"><div class="st-ly__dd-menu st-ly__btns st-sz__kw-menu" data-kw-prop="order" style="display: none; position: absolute; top: 100%; left: 0; right: 0; margin-top: 4px; background: var(--studio-elev-1, white); border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 100; padding: 4px 0;"><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="initial"><span class="st-ly__dd-label">initial</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="inherit"><span class="st-ly__dd-label">inherit</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="unset"><span class="st-ly__dd-label">unset</span></button></div></span></label>',
+                    '      <span class="st-ly__label" data-fp-label="order">Order</span><span class="st-sz__control st-sz__len"><input type="text" data-prop="order" inputmode="numeric" placeholder="0" spellcheck="false" autocomplete="off"><div class="st-ly__dd-menu st-ly__btns st-sz__kw-menu" data-kw-prop="order" style="display: none; position: absolute; top: 100%; left: auto; right: 0; margin-top: 4px; background: var(--studio-elev-1, white); border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 100; padding: 4px 0;"><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="initial"><span class="st-ly__dd-label">initial</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="inherit"><span class="st-ly__dd-label">inherit</span></button><button type="button" class="st-ly__btn st-sz__kw-item" data-kw="unset"><span class="st-ly__dd-label">unset</span></button></div></span>',
                     '    </div>',
                     '  </div>',
                     '</div>'
@@ -19599,6 +19649,7 @@
                 }
                 function closePops() {
                     studioCloseFloatPop(orderPop);
+                    $$('.st-sz__kw-menu', orderPop).forEach(m => { m.style.display = 'none'; });
                 }
 
                 let paintRaf = 0;
